@@ -68,7 +68,7 @@
             <option value="alpha">Title (A–Z)</option>
           </select>
           <button id="shareBoardBtn" class="btn btn-ghost" type="button">Share</button>
-          <button id="boardSettingsBtn" class="btn btn-ghost owner-only hidden" type="button">Settings</button>
+          <button id="boardSettingsBtn" class="btn btn-ghost owner-only hidden" type="button">Edit Board</button>
           <button id="newPostBtn" class="btn btn-primary" type="button">+ Add Post</button>
         </div>
       </div>
@@ -161,7 +161,7 @@
     </div>
   </div>
 
-  <!-- New Post Modal -->
+  <!-- New / Edit Post Modal -->
   <div id="postModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
     <div class="modal-card">
       <div class="modal-header">
@@ -169,6 +169,8 @@
         <button class="icon-btn" data-close="postModal" type="button" aria-label="Close">✕</button>
       </div>
       <form id="postForm" class="stack-form">
+        <input type="hidden" id="editPostId" />
+
         <label class="field">
           <span>Title *</span>
           <input id="postTitleInput" type="text" required placeholder="Post headline" />
@@ -191,7 +193,7 @@
         </label>
 
         <label class="field">
-          <span>Notes / Caption</span>
+          <span>Notes / Description</span>
           <textarea id="postBodyInput" rows="3" placeholder="Add context, notes, or feedback questions..."></textarea>
         </label>
 
@@ -202,7 +204,7 @@
 
         <div class="modal-footer">
           <button class="btn btn-ghost" data-close="postModal" type="button">Cancel</button>
-          <button class="btn btn-primary" type="submit">Publish Post</button>
+          <button id="savePostBtn" class="btn btn-primary" type="submit">Publish Post</button>
         </div>
       </form>
     </div>

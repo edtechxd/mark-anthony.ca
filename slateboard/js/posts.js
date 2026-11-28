@@ -1,4 +1,4 @@
-// SlateBoard Posts, Web Links, OG + Screenshot Thumbnails, Owner-Hosted Media Links, 3-Column Masonry, Sorting & Cloud Comments
+// SlateBoard Posts, Web Links, OG + Screenshot Thumbnails, Post & Board Editing, 3-Column Masonry, Sorting & Cloud Comments
 const SlatePosts = (() => {
   // Set to true to capture a live landing-page screenshot for sites that lack an og:image
   const ENABLE_SCREENSHOT_FALLBACK = true;
@@ -65,7 +65,6 @@ const SlatePosts = (() => {
 
   async function fetchLinkPreviewImage(href) {
     try {
-      // 1. Fast metadata lookup (og:image / twitter:image)
       const metaEndpoint = `https://api.microlink.io/?url=${encodeURIComponent(href)}`;
       const res = await fetch(metaEndpoint);
       if (res.ok) {
@@ -74,7 +73,6 @@ const SlatePosts = (() => {
         const primaryImg = upgradeToHttps(data.image && data.image.url);
         if (primaryImg) return primaryImg;
 
-        // 2. Optional live landing-page screenshot fallback for sites without og:image
         if (ENABLE_SCREENSHOT_FALLBACK) {
           const shotEndpoint = `https://api.microlink.io/?url=${encodeURIComponent(href)}&screenshot=true`;
           const shotRes = await fetch(shotEndpoint);
@@ -89,7 +87,6 @@ const SlatePosts = (() => {
           }
         }
 
-        // 3. Final fallback to site logo/icon if available
         const logoImg = upgradeToHttps(data.logo && data.logo.url);
         if (logoImg) return logoImg;
       }
@@ -258,12 +255,13 @@ const SlatePosts = (() => {
     return copy.sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
   }
 
-  function renderPostCard(post, isOwner) {
+  function renderPostCard(post, isOwner, currentCreatorId) {
     const dateStr = new Date(Number(post.createdAt)).toLocaleDateString(undefined, {
       month: "short",
       day: "numeric"
     });
     const comments = post.comments || [];
+    const canEdit = isOwner || (post.authorId && post.authorId === currentCreatorId);
 
     return `
       <article class="post-card" data-post-id="${escapeHtml(post.id)}">
@@ -271,10 +269,11 @@ const SlatePosts = (() => {
         <div class="post-body">
           <div class="post-header-row">
             <h3 class="post-title">${escapeHtml(post.title)}</h3>
-            ${isOwner ? `
+            ${(canEdit || isOwner) ? `
               <div class="post-actions">
-                <button class="mini-btn pin-toggle-btn" type="button" title="Pin or Unpin">${post.pinned ? "Unpin" : "📌 Pin"}</button>
-                <button class="mini-btn delete-post-btn" type="button" title="Delete Post">✕</button>
+                ${canEdit ? `<button class="mini-btn edit-post-btn" type="button" title="Edit Post">✎ Edit</button>` : ""}
+                ${isOwner ? `<button class="mini-btn pin-toggle-btn" type="button" title="Pin or Unpin">${post.pinned ? "Unpin" : "📌 Pin"}</button>` : ""}
+                ${isOwner ? `<button class="mini-btn delete-post-btn" type="button" title="Delete Post">✕</button>` : ""}
               </div>
             ` : ""}
           </div>
@@ -309,7 +308,7 @@ const SlatePosts = (() => {
     return 3;
   }
 
-  function renderMasonryColumns(container, posts, isOwner) {
+  function renderMasonryColumns(container, posts, isOwner, currentCreatorId) {
     const colCount = getColumnCount();
     const cols = Array.from({ length: colCount }, () => []);
     const colHeights = Array.from({ length: colCount }, () => 0);
@@ -321,7 +320,7 @@ const SlatePosts = (() => {
           targetIdx = i;
         }
       }
-      cols[targetIdx].push(renderPostCard(post, isOwner));
+      cols[targetIdx].push(renderPostCard(post, isOwner, currentCreatorId));
 
       const mediaWeight =
         post.type === "image" ? 4.2 :
@@ -336,6 +335,42 @@ const SlatePosts = (() => {
     container.innerHTML = cols
       .map(items => `<div class="masonry-col">${items.join("")}</div>`)
       .join("");
+  }
+
+  function openCreatePostModal() {
+    if ($("postModalTitle")) $("postModalTitle").textContent = "Add Post";
+    if ($("savePostBtn")) $("savePostBtn").textContent = "Publish Post";
+    if ($("editPostId")) $("editPostId").value = "";
+    if ($("postTitleInput")) $("postTitleInput").value = "";
+    if ($("postTypeInput")) $("postTypeInput").value = "note";
+    if ($("postUrlInput")) {
+      $("postUrlInput").value = "";
+      $("postUrlInput").required = false;
+    }
+    if ($("postUrlField")) $("postUrlField").classList.add("hidden");
+    if ($("postBodyInput")) $("postBodyInput").value = "";
+    if ($("postPinnedInput")) $("postPinnedInput").checked = false;
+    if ($("postModal")) $("postModal").classList.remove("hidden");
+  }
+
+  function openEditPostModal(post) {
+    if ($("postModalTitle")) $("postModalTitle").textContent = "Edit Post";
+    if ($("savePostBtn")) $("savePostBtn").textContent = "Save Changes";
+    if ($("editPostId")) $("editPostId").value = post.id;
+    if ($("postTitleInput")) $("postTitleInput").value = post.title || "";
+    const type = post.type || "note";
+    if ($("postTypeInput")) $("postTypeInput").value = type;
+
+    const needsUrl = type !== "note";
+    if ($("postUrlField")) $("postUrlField").classList.toggle("hidden", !needsUrl);
+    if ($("postUrlInput")) {
+      $("postUrlInput").value = needsUrl ? (post.url || "") : "";
+      $("postUrlInput").required = needsUrl;
+    }
+
+    if ($("postBodyInput")) $("postBodyInput").value = post.body || "";
+    if ($("postPinnedInput")) $("postPinnedInput").checked = Boolean(post.pinned);
+    if ($("postModal")) $("postModal").classList.remove("hidden");
   }
 
   function renderBoard(board) {
@@ -372,7 +407,7 @@ const SlatePosts = (() => {
     if (pinnedSection && pinnedContainer) {
       if (pinnedPosts.length > 0) {
         pinnedSection.classList.remove("hidden");
-        renderMasonryColumns(pinnedContainer, pinnedPosts, isOwner);
+        renderMasonryColumns(pinnedContainer, pinnedPosts, isOwner, session.creatorId);
         bindPostEventsIn(pinnedContainer);
         hydrateLinkPreviews(pinnedContainer);
       } else {
@@ -392,7 +427,7 @@ const SlatePosts = (() => {
           </div>
         `;
       } else {
-        renderMasonryColumns(postsGrid, regularPosts, isOwner);
+        renderMasonryColumns(postsGrid, regularPosts, isOwner, session.creatorId);
         bindPostEventsIn(postsGrid);
         hydrateLinkPreviews(postsGrid);
       }
@@ -402,6 +437,14 @@ const SlatePosts = (() => {
   function bindPostEventsIn(root = document) {
     root.querySelectorAll(".post-card").forEach(card => {
       const postId = card.dataset.postId;
+
+      const editBtn = card.querySelector(".edit-post-btn");
+      if (editBtn) {
+        editBtn.addEventListener("click", () => {
+          const post = (currentBoard && currentBoard.posts || []).find(p => p.id === postId);
+          if (post) openEditPostModal(post);
+        });
+      }
 
       const pinBtn = card.querySelector(".pin-toggle-btn");
       if (pinBtn) {
@@ -496,15 +539,7 @@ const SlatePosts = (() => {
     }
 
     if ($("newPostBtn")) {
-      $("newPostBtn").addEventListener("click", () => {
-        if ($("postTitleInput")) $("postTitleInput").value = "";
-        if ($("postTypeInput")) $("postTypeInput").value = "note";
-        if ($("postUrlInput")) $("postUrlInput").value = "";
-        if ($("postUrlField")) $("postUrlField").classList.add("hidden");
-        if ($("postBodyInput")) $("postBodyInput").value = "";
-        if ($("postPinnedInput")) $("postPinnedInput").checked = false;
-        if ($("postModal")) $("postModal").classList.remove("hidden");
-      });
+      $("newPostBtn").addEventListener("click", openCreatePostModal);
     }
 
     if ($("postTypeInput")) {
@@ -521,29 +556,60 @@ const SlatePosts = (() => {
       $("postForm").addEventListener("submit", async e => {
         e.preventDefault();
         if (!currentBoard) return;
+
+        const saveBtn = $("savePostBtn");
         const session = SlateStorage.getSession();
+        const editPostId = $("editPostId") ? $("editPostId").value.trim() : "";
+        const title = $("postTitleInput") ? $("postTitleInput").value.trim() : "";
         const type = $("postTypeInput") ? $("postTypeInput").value : "note";
         let rawUrl = type === "note" || !$("postUrlInput") ? "" : $("postUrlInput").value.trim();
+        const body = $("postBodyInput") ? $("postBodyInput").value.trim() : "";
+        const pinned = $("postPinnedInput") ? $("postPinnedInput").checked : false;
+
+        if (!title) return;
 
         if (type === "link" && rawUrl) {
           const normalized = normalizeWebLink(rawUrl);
           if (normalized.valid) rawUrl = normalized.href;
         }
 
-        await SlateStorage.addPost(currentBoard.id, {
-          id: "post_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-          title: $("postTitleInput") ? $("postTitleInput").value.trim() : "",
-          type,
-          url: rawUrl,
-          body: $("postBodyInput") ? $("postBodyInput").value.trim() : "",
-          authorName: session.displayName,
-          authorId: session.creatorId,
-          pinned: $("postPinnedInput") ? $("postPinnedInput").checked : false,
-          createdAt: Date.now()
-        });
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+          if (editPostId) {
+            const res = await SlateStorage.updatePost(currentBoard.id, {
+              id: editPostId,
+              title,
+              type,
+              url: rawUrl,
+              body,
+              pinned
+            });
+            if (res && res.error === "unauthorized") {
+              alert("Only the post author or board owner can edit this post.");
+              return;
+            }
+          } else {
+            await SlateStorage.addPost(currentBoard.id, {
+              id: "post_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+              title,
+              type,
+              url: rawUrl,
+              body,
+              authorName: session.displayName,
+              authorId: session.creatorId,
+              pinned,
+              createdAt: Date.now()
+            });
+          }
 
-        if ($("postModal")) $("postModal").classList.add("hidden");
-        await SlateBoards.openBoard(currentBoard.id);
+          if ($("postModal")) $("postModal").classList.add("hidden");
+          await SlateBoards.openBoard(currentBoard.id);
+        } catch (err) {
+          console.error(err);
+          alert(`Failed to save post: ${err.message || err}`);
+        } finally {
+          if (saveBtn) saveBtn.disabled = false;
+        }
       });
     }
 

@@ -1,5 +1,8 @@
-// SlateBoard Posts, Web Links, Free OG Thumbnails, Owner-Hosted Media Links, 3-Column Masonry, Sorting & Cloud Comments
+// SlateBoard Posts, Web Links, OG + Screenshot Thumbnails, Owner-Hosted Media Links, 3-Column Masonry, Sorting & Cloud Comments
 const SlatePosts = (() => {
+  // Set to true to capture a live landing-page screenshot for sites that lack an og:image
+  const ENABLE_SCREENSHOT_FALLBACK = true;
+
   let currentBoard = null;
   const linkPreviewCache = new Map();
 
@@ -35,6 +38,12 @@ const SlatePosts = (() => {
     }
   }
 
+  function upgradeToHttps(rawImgUrl) {
+    if (!rawImgUrl) return "";
+    const upgraded = String(rawImgUrl).trim().replace(/^http:\/\//i, "https://");
+    return /^https:\/\//i.test(upgraded) ? upgraded : "";
+  }
+
   function getCachedLinkPreview(href) {
     if (linkPreviewCache.has(href)) return linkPreviewCache.get(href);
     try {
@@ -54,18 +63,37 @@ const SlatePosts = (() => {
     } catch (_) {}
   }
 
-  async function fetchFreeOgImage(href) {
+  async function fetchLinkPreviewImage(href) {
     try {
-      const endpoint = `https://api.microlink.io/?url=${encodeURIComponent(href)}`;
-      const res = await fetch(endpoint);
-      if (!res.ok) return "";
-      const json = await res.json();
-      const data = json && json.data ? json.data : {};
-      const ogImg =
-        (data.image && data.image.url) ||
-        (data.logo && data.logo.url) ||
-        "";
-      return /^https?:\/\//i.test(ogImg) ? ogImg : "";
+      // 1. Fast metadata lookup (og:image / twitter:image)
+      const metaEndpoint = `https://api.microlink.io/?url=${encodeURIComponent(href)}`;
+      const res = await fetch(metaEndpoint);
+      if (res.ok) {
+        const json = await res.json();
+        const data = json && json.data ? json.data : {};
+        const primaryImg = upgradeToHttps(data.image && data.image.url);
+        if (primaryImg) return primaryImg;
+
+        // 2. Optional live landing-page screenshot fallback for sites without og:image
+        if (ENABLE_SCREENSHOT_FALLBACK) {
+          const shotEndpoint = `https://api.microlink.io/?url=${encodeURIComponent(href)}&screenshot=true`;
+          const shotRes = await fetch(shotEndpoint);
+          if (shotRes.ok) {
+            const shotJson = await shotRes.json();
+            const shotData = shotJson && shotJson.data ? shotJson.data : {};
+            const shotImg = upgradeToHttps(
+              (shotData.screenshot && shotData.screenshot.url) ||
+              (shotData.image && shotData.image.url)
+            );
+            if (shotImg) return shotImg;
+          }
+        }
+
+        // 3. Final fallback to site logo/icon if available
+        const logoImg = upgradeToHttps(data.logo && data.logo.url);
+        if (logoImg) return logoImg;
+      }
+      return "";
     } catch (_) {
       return "";
     }
@@ -87,7 +115,7 @@ const SlatePosts = (() => {
           return;
         }
 
-        const imgUrl = await fetchFreeOgImage(href);
+        const imgUrl = await fetchLinkPreviewImage(href);
         setCachedLinkPreview(href, imgUrl);
         if (imgUrl && el.isConnected) {
           el.src = imgUrl;

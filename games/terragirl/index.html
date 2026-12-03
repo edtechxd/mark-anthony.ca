@@ -73,7 +73,7 @@
             <!-- Brand Title -->
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-lg shadow-inner">
-                    🦸🏽‍♀️
+                    🦸‍♀️
                 </div>
                 <div>
                     <h1 class="font-pixel text-[11px] sm:text-xs text-emerald-400 leading-tight">TERRA GIRL</h1>
@@ -176,7 +176,7 @@
                 </h2>
 
                 <p id="overlaySubtitle" class="text-xs sm:text-sm text-slate-300 max-w-sm leading-relaxed mb-4">
-                    Rogue AI drones &amp; polluting Data Centers are dropping toxic smog on Earth! Team up with Terra Girl &amp; her tiny puppy <strong>Peaches</strong> to blast bots, fetch Eco-Seeds, and rescue Arctic polar bears!
+                    Clear <strong>8 Waves</strong> &amp; defeat the final AI Mega-Server Overlord to save Earth! Team up with Terra Girl &amp; her tiny white puppy <strong>Peaches</strong> to blast bots, fetch Eco-Seeds, and rescue Arctic polar bears!
                 </p>
 
                 <!-- Final Score Summary (Visible on Game Over) -->
@@ -579,6 +579,8 @@
             mode: 'campaign',     // 'campaign' or 'sandbox'
             running: false,
             gameOver: false,
+            victory: false,
+            maxCampaignWaves: 8,  // Beat Wave 8 Final Overlord to win Campaign!
             score: 0,
             highScore: parseInt(localStorage.getItem('terraGirlHighScore') || '0', 10),
             bearsSaved: 0,
@@ -755,16 +757,17 @@
         function spawnWave(waveNum) {
             enemies = [];
             swarmDir = 1;
-            swarmSpeed = 16 + Math.min(waveNum * 2.5, 32);
+            swarmSpeed = 14 + Math.min(waveNum * 2.0, 26);
 
             if (waveNum % 4 === 0) {
                 spawnMegaBoss(waveNum);
-                showToast(`⚠️ MEGA-SERVER BOSS (WAVE ${waveNum})`);
+                const isFinal = waveNum >= gameState.maxCampaignWaves;
+                showToast(isFinal ? `👑 FINAL OVERLORD BOSS (WAVE ${waveNum}/${gameState.maxCampaignWaves})!` : `⚠️ MID-BOSS OVERLORD (WAVE ${waveNum}/${gameState.maxCampaignWaves})`);
                 audio.bossAlarm();
                 return;
             }
 
-            const rows = Math.min(3 + Math.floor(waveNum / 3), 5);
+            const rows = Math.min(3 + Math.floor(waveNum / 4), 4);
             const cols = 7;
             const startX = 52;
             const startY = 48;
@@ -773,25 +776,25 @@
 
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
-                    const isDataCenter = (r === 0) || (waveNum >= 3 && r === 1 && c % 2 === 0);
+                    const isDataCenter = (r === 0) || (waveNum >= 5 && r === 1 && c % 2 === 0);
                     enemies.push({
                         type: isDataCenter ? 'datacenter' : 'drone',
                         x: startX + c * spacingX,
                         y: startY + r * spacingY,
                         w: isDataCenter ? 28 : 24,
                         h: isDataCenter ? 20 : 16,
-                        hp: isDataCenter ? (2 + Math.floor(waveNum / 4)) : 1,
-                        maxHp: isDataCenter ? (2 + Math.floor(waveNum / 4)) : 1,
+                        hp: isDataCenter ? (2 + Math.floor(waveNum / 5)) : 1,
+                        maxHp: isDataCenter ? (2 + Math.floor(waveNum / 5)) : 1,
                         points: isDataCenter ? 250 : 100,
                         hitFlash: 0
                     });
                 }
             }
-            showToast(`WAVE ${String(waveNum).padStart(2, '0')} INCOMING!`);
+            showToast(`WAVE ${String(waveNum).padStart(2, '0')} / 0${gameState.maxCampaignWaves} INCOMING!`);
         }
 
         function spawnMegaBoss(waveNum = 4) {
-            const bossHp = 45 + waveNum * 12;
+            const bossHp = 38 + waveNum * 9;
             enemies.push({
                 type: 'boss',
                 x: LOGICAL_W / 2,
@@ -800,7 +803,7 @@
                 h: 33,
                 hp: bossHp,
                 maxHp: bossHp,
-                vx: 58,
+                vx: 54,
                 attackTimer: 0,
                 points: 2000,
                 hitFlash: 0
@@ -1013,12 +1016,13 @@
             gameState.mode = mode;
             gameState.running = true;
             gameState.gameOver = false;
+            gameState.victory = false;
             gameState.score = 0;
             gameState.bearsSaved = 0;
             gameState.wave = 1;
             gameState.ecoHealth = gameState.maxEcoHealth;
             gameState.lives = gameState.maxLives;
-            gameState.solarEnergy = 50;
+            gameState.solarEnergy = 65;
 
             player.x = LOGICAL_W / 2;
             player.cooldown = 0;
@@ -1051,15 +1055,44 @@
             updateHUD();
         }
 
-        function triggerGameOver() {
+        function triggerVictory() {
             gameState.running = false;
-            gameState.gameOver = true;
-            document.getElementById('overlayTitle').innerHTML = `EARTH OVERHEATED!<br><span class="text-rose-400">DATA SMOG WINS</span>`;
-            document.getElementById('overlaySubtitle').textContent = `Terra Girl fought bravely, but toxic smog overwhelmed the planet's ecosystem. Launch again to reclaim Earth!`;
+            gameState.gameOver = false;
+            gameState.victory = true;
+
+            // Bonus points for surviving Eco-HP, Shields & Rescued Polar Bears
+            const ecoBonus = Math.round(gameState.ecoHealth) * 5;
+            const shieldBonus = gameState.lives * 300;
+            const bearBonus = gameState.bearsSaved * 200;
+            gameState.score += ecoBonus + shieldBonus + bearBonus;
+            if (gameState.score > gameState.highScore) {
+                gameState.highScore = gameState.score;
+                localStorage.setItem('terraGirlHighScore', String(gameState.highScore));
+            }
+            updateHUD();
+
+            audio.powerup();
+            setTimeout(() => audio.powerup(), 180);
+
+            document.getElementById('overlayTitle').innerHTML = `EARTH SAVED!<br><span class="text-amber-300">🏆 VICTORY!</span>`;
+            document.getElementById('overlaySubtitle').innerHTML = `Terra Girl &amp; Peaches defeated the AI Overlord and cooled the planet! (+${ecoBonus + shieldBonus + bearBonus} Eco &amp; Bear Rescue Bonus)`;
             document.getElementById('overlayStats').classList.remove('hidden');
             document.getElementById('finalScoreText').textContent = gameState.score;
             document.getElementById('finalBearsText').textContent = gameState.bearsSaved;
-            document.getElementById('finalWaveText').textContent = gameState.wave;
+            document.getElementById('finalWaveText').textContent = `${gameState.wave}/${gameState.maxCampaignWaves}`;
+            document.getElementById('overlayScreen').classList.remove('hidden');
+        }
+
+        function triggerGameOver() {
+            gameState.running = false;
+            gameState.gameOver = true;
+            gameState.victory = false;
+            document.getElementById('overlayTitle').innerHTML = `EARTH OVERHEATED!<br><span class="text-rose-400">DATA SMOG WINS</span>`;
+            document.getElementById('overlaySubtitle').textContent = `Terra Girl & Peaches fought bravely, but toxic smog overwhelmed the planet's ecosystem. Launch again to reclaim Earth!`;
+            document.getElementById('overlayStats').classList.remove('hidden');
+            document.getElementById('finalScoreText').textContent = gameState.score;
+            document.getElementById('finalBearsText').textContent = gameState.bearsSaved;
+            document.getElementById('finalWaveText').textContent = `${gameState.wave}/${gameState.maxCampaignWaves}`;
             document.getElementById('overlayScreen').classList.remove('hidden');
         }
 
@@ -1067,7 +1100,9 @@
             document.getElementById('hudScore').textContent = String(gameState.score).padStart(6, '0');
             document.getElementById('hudHighScore').textContent = String(gameState.highScore).padStart(6, '0');
             document.getElementById('hudBears').textContent = `🐻${String(gameState.bearsSaved).padStart(2, '0')}`;
-            document.getElementById('hudWave').textContent = String(gameState.wave).padStart(2, '0');
+            document.getElementById('hudWave').textContent = gameState.mode === 'campaign'
+                ? `${String(gameState.wave).padStart(2, '0')}/0${gameState.maxCampaignWaves}`
+                : String(gameState.wave).padStart(2, '0');
 
             const eco = Math.max(0, Math.min(gameState.maxEcoHealth, Math.round(gameState.ecoHealth)));
             const ecoPct = (eco / gameState.maxEcoHealth) * 100;
@@ -1410,12 +1445,12 @@
                     if (e.x < 44) { e.x = 44; e.vx = Math.abs(e.vx); }
 
                     e.attackTimer += dt;
-                    if (e.attackTimer >= 1.45) {
+                    if (e.attackTimer >= 1.75) {
                         e.attackTimer = 0;
-                        [-45, 0, 45].forEach(spreadVx => {
-                            smogDrops.push({ x: e.x, y: e.y + 18, vx: spreadVx, vy: 115 });
+                        [-38, 0, 38].forEach(spreadVx => {
+                            smogDrops.push({ x: e.x, y: e.y + 18, vx: spreadVx, vy: 95 });
                         });
-                        if (Math.random() < 0.35 && bearRescues.length < 2) {
+                        if (Math.random() < 0.45 && bearRescues.length < 2) {
                             spawnPolarBearRescue(e.x, e.y + 20);
                         }
                     }
@@ -1424,10 +1459,10 @@
                     if (e.x > LOGICAL_W - 22 || e.x < 22) {
                         hitEdge = true;
                     }
-                    // Polluting Data Centers & Drones drop toxic purple smog
-                    const dropRate = e.type === 'datacenter' ? 0.24 : 0.09;
-                    if (Math.random() < dropRate * dt && smogDrops.length < 14) {
-                        smogDrops.push({ x: e.x, y: e.y + 10, vx: 0, vy: 105 + Math.min(gameState.wave * 4, 45) });
+                    // Polluting Data Centers & Drones drop toxic purple smog at a balanced pace
+                    const dropRate = e.type === 'datacenter' ? 0.14 : 0.05;
+                    if (Math.random() < dropRate * dt && smogDrops.length < 8) {
+                        smogDrops.push({ x: e.x, y: e.y + 10, vx: 0, vy: 85 + Math.min(gameState.wave * 3, 30) });
                     }
                 }
             });
@@ -1436,7 +1471,7 @@
                 swarmDir *= -1;
                 enemies.forEach(e => {
                     if (e.type !== 'boss') {
-                        e.y += 10;
+                        e.y += 6;
                     }
                 });
             }
@@ -1624,23 +1659,37 @@
                 pt.x += pt.vx * dt;
                 pt.y += pt.vy * dt;
                 pt.life -= dt;
-                if (pt.life <= 0) particles.splice(i, 1);
+                if (pt.life <= 0) {
+                    particles.splice(i, 1);
+                }
             }
 
             for (let i = floatingCallouts.length - 1; i >= 0; i--) {
                 const fc = floatingCallouts[i];
-                fc.y -= 24 * dt;
+                fc.y -= 18 * dt;
                 fc.life -= dt;
-                if (fc.life <= 0) floatingCallouts.splice(i, 1);
+                if (fc.life <= 0) {
+                    floatingCallouts.splice(i, 1);
+                }
             }
 
-            // Advance Campaign Waves when Screen Cleared
+            // Advance Campaign Waves or Trigger Campaign Victory when Screen Cleared
             if (enemies.length === 0 && gameState.mode === 'campaign') {
                 waveTransitionTimer += dt;
                 if (waveTransitionTimer >= 1.1) {
                     waveTransitionTimer = 0;
+                    if (gameState.wave >= gameState.maxCampaignWaves) {
+                        triggerVictory();
+                        return;
+                    }
                     gameState.wave += 1;
-                    gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 25);
+                    gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 40);
+                    gameState.lives = Math.min(gameState.maxLives, gameState.lives + 1);
+                    if (bunkers.length < 4) {
+                        buildTreeBunkers();
+                    } else {
+                        bunkers.forEach(bk => { bk.hp = Math.min(bk.maxHp, bk.hp + 2); });
+                    }
                     spawnWave(gameState.wave);
                     updateHUD();
                 }

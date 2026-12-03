@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TERRAGIRL</title>
+
+    <!-- OpenGraph & Social Preview Meta Tags -->
+    <meta property="og:title" content="TERRAGIRL">
+    <meta property="og:description" content="Defend Earth from rogue AI drones and polluting Data Centers in this 16-bit Space Invaders-style pixel art arcade and sandbox game!">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="./terragirl-cover.jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="675">
+    <meta property="og:image:alt" content="TERRAGIRL 16-bit pixel art arcade banner showing Terra Girl blasting AI robots and polluting data centers above Earth">
+
+    <!-- Twitter / X Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="TERRAGIRL">
+    <meta name="twitter:description" content="Defend Earth from rogue AI drones and polluting Data Centers in this 16-bit Space Invaders-style pixel art arcade and sandbox game!">
+    <meta name="twitter:image" content="./terragirl-cover.jpeg">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* Retro 16-Bit Pixel Art & Arcade Styling */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060913;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+
+        .font-pixel {
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 0.04em;
+        }
+
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .crt-scanlines {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.22) 50%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+
+        .arcade-btn {
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+        }
+        .arcade-btn:active {
+            transform: translateY(2px) scale(0.97);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-3 bg-gradient-to-b from-slate-950 via-[#081024] to-slate-950">
+
+    <!-- Top Header & Live HUD -->
+    <header class="w-full max-w-4xl flex flex-col gap-2 mb-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-emerald-500/30 rounded-xl px-3 py-2 shadow-lg">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-lg shadow-inner">
+                    🦸‍♀️
+                </div>
+                <div>
+                    <h1 class="font-pixel text-[11px] sm:text-xs text-emerald-400 leading-tight">TERRA GIRL</h1>
+                    <p class="text-[11px] text-slate-400 font-medium">Eco Defender • 16-Bit Arcade</p>
+                </div>
+            </div>
+
+            <!-- Score & Wave Readout -->
+            <div class="flex items-center gap-3 sm:gap-5 text-center">
+                <div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Score</div>
+                    <div id="hudScore" class="font-pixel text-xs sm:text-sm text-amber-300">000000</div>
+                </div>
+                <div class="hidden sm:block">
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Best</div>
+                    <div id="hudHighScore" class="font-pixel text-xs sm:text-sm text-slate-300">000000</div>
+                </div>
+                <div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Wave</div>
+                    <div id="hudWave" class="font-pixel text-xs sm:text-sm text-cyan-300">01</div>
+                </div>
+            </div>
+
+            <!-- Quick Action Toggles -->
+            <div class="flex items-center gap-1.5">
+                <button id="btnAutoFire" onclick="toggleAutoFire()" title="Toggle Continuous Auto-Sprayer"
+                    class="arcade-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/30 border border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/50">
+                    🔫 Auto: ON
+                </button>
+                <button id="btnToggleSandbox" onclick="toggleSandboxDrawer()"
+                    class="arcade-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600/30 border border-indigo-400/60 text-indigo-200 hover:bg-indigo-600/50">
+                    🧪 Sandbox
+                </button>
+                <button id="btnMute" onclick="toggleMute()" title="Toggle Retro Chiptune Audio"
+                    class="arcade-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- Earth Health, Shields & Solar Charge Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-900/85 border border-slate-800 rounded-xl px-3 py-2">
+            <!-- Earth Eco-Health -->
+            <div class="sm:col-span-6 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-[9px] font-pixel text-emerald-400">🌍 EARTH ECO-HP</span>
+                    <span id="hudEcoText" class="text-[9px] font-pixel text-emerald-300">200/200</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700 p-0.5">
+                    <div id="hudEcoBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 rounded-full transition-all duration-200" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Terra Girl Shields -->
+            <div class="sm:col-span-3 flex flex-col justify-center items-start sm:items-center">
+                <span class="text-[9px] font-pixel text-cyan-400 mb-0.5">ECO-SHIELDS</span>
+                <div id="hudLives" class="text-xs tracking-tight leading-none">🛡️🛡️🛡️🛡️🛡️</div>
+            </div>
+
+            <!-- Solar Flare Beam Meter -->
+            <div class="sm:col-span-3 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-[9px] font-pixel text-amber-300">☀️ SOLAR BEAM</span>
+                    <span id="hudSolarText" class="text-[9px] font-pixel text-amber-200">50%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700 p-0.5">
+                    <div id="hudSolarBar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 rounded-full transition-all duration-150" style="width: 50%;"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Playable Stage + Collapsible Sandbox Drawer -->
+    <main class="w-full max-w-4xl flex-1 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-3 my-auto">
+
+        <!-- Retro Arcade Screen Container -->
+        <div class="relative w-full max-w-[520px] aspect-[4/5] max-h-[66vh] sm:max-h-[70vh] bg-[#040711] rounded-2xl border-2 border-emerald-500/40 shadow-[0_0_35px_rgba(16,185,129,0.18)] overflow-hidden flex items-center justify-center">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- Subtle CRT Scanlines -->
+            <div class="absolute inset-0 crt-scanlines"></div>
+
+            <!-- Toast Notification Banner -->
+            <div id="toastBanner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-slate-950/90 border border-emerald-400/50 text-emerald-300 font-pixel text-[9px] sm:text-[10px] whitespace-nowrap opacity-0 transition-opacity duration-200 z-20">
+                WAVE 01 INCOMING!
+            </div>
+
+            <!-- Start / Game Over Overlay -->
+            <div id="overlayScreen" class="absolute inset-0 bg-slate-950/88 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center z-30">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold mb-3">
+                    <span>🌱 3-Way Eco-Sprayer Ready</span>
+                </div>
+
+                <h2 id="overlayTitle" class="font-pixel text-lg sm:text-xl text-emerald-400 leading-relaxed mb-2 drop-shadow">
+                    TERRA GIRL:<br><span class="text-amber-300">ECO DEFENDER</span>
+                </h2>
+
+                <p id="overlaySubtitle" class="text-xs sm:text-sm text-slate-300 max-w-sm leading-relaxed mb-4">
+                    Rogue AI drones &amp; polluting Data Centers are dropping toxic smog on Earth! Blast them with Terra Girl's 3-way solar sprayer and collect Eco-Seeds to upgrade to a 5-way piercing beam.
+                </p>
+
+                <!-- Final Score Summary (Visible on Game Over) -->
+                <div id="overlayStats" class="hidden w-full max-w-xs bg-slate-900/90 border border-slate-700 rounded-xl p-3 mb-4">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1">Mission Report</div>
+                    <div class="flex justify-around font-pixel text-xs">
+                        <div>
+                            <div class="text-[9px] text-slate-400 mb-1">SCORE</div>
+                            <div id="finalScoreText" class="text-amber-300">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-400 mb-1">WAVE</div>
+                            <div id="finalWaveText" class="text-cyan-300">1</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode Launch Buttons -->
+                <div class="flex flex-col sm:flex-row gap-2.5 w-full max-w-xs">
+                    <button onclick="startGame('campaign')"
+                        class="arcade-btn flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 cursor-pointer">
+                        ▶ PLAY CAMPAIGN
+                    </button>
+                    <button onclick="startGame('sandbox')"
+                        class="arcade-btn flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 border border-indigo-400/60 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-500/25 cursor-pointer">
+                        🧪 SANDBOX LAB
+                    </button>
+                </div>
+
+                <div class="mt-4 text-[11px] text-slate-400">
+                    Move: <span class="text-slate-200 font-semibold">A/D, Arrows, or Drag</span> • Super Beam: <span class="text-amber-300 font-semibold">Shift / Solar Btn</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sandbox Lab Control Panel (Hidden until toggled or Sandbox mode launched) -->
+        <aside id="sandboxPanel" class="hidden w-full max-w-[520px] lg:w-72 bg-slate-900/95 border border-indigo-500/40 rounded-2xl p-3.5 shadow-xl flex flex-col gap-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-base">🧪</span>
+                    <h3 class="font-pixel text-[10px] text-indigo-300">SANDBOX LAB</h3>
+                </div>
+                <button onclick="toggleSandboxDrawer()" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">✕</button>
+            </div>
+
+            <!-- Sprayer Pattern Selector -->
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Eco-Sprayer Mode</label>
+                <div class="grid grid-cols-3 gap-1">
+                    <button id="sbSpray3" onclick="setSprayMode('3way')" class="arcade-btn bg-indigo-600 border border-indigo-400 text-[11px] font-bold py-1.5 px-1 rounded-lg text-white">
+                        🔱 3-Way
+                    </button>
+                    <button id="sbSpray5" onclick="setSprayMode('5way')" class="arcade-btn bg-slate-800 border border-slate-700 text-[11px] font-semibold py-1.5 px-1 rounded-lg text-slate-300">
+                        🌟 5-Way
+                    </button>
+                    <button id="sbSpray7" onclick="setSprayMode('7way')" class="arcade-btn bg-slate-800 border border-slate-700 text-[11px] font-semibold py-1.5 px-1 rounded-lg text-slate-300">
+                        🔥 7-Way
+                    </button>
+                </div>
+            </div>
+
+            <!-- Spawn Entities on Demand -->
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Spawn AI Threats</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="sandboxSpawn('drones')" class="arcade-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold py-2 px-2 rounded-lg text-cyan-300">
+                        🤖 +AI Drones
+                    </button>
+                    <button onclick="sandboxSpawn('datacenters')" class="arcade-btn bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold py-2 px-2 rounded-lg text-rose-300">
+                        🏢 +Data Centers
+                    </button>
+                    <button onclick="sandboxSpawn('boss')" class="arcade-btn bg-rose-950/70 hover:bg-rose-900/70 border border-rose-500/50 text-xs font-semibold py-2 px-2 rounded-lg text-amber-300 col-span-2">
+                        👾 Spawn Mega-Server Boss
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cheats & Restoration -->
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Superhero &amp; Earth Tools</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="sbGodMode" onclick="toggleGodMode()" class="arcade-btn bg-slate-800 border border-slate-700 text-xs font-semibold py-2 px-2 rounded-lg text-slate-300">
+                        🛡️ God-Mode: OFF
+                    </button>
+                    <button onclick="sandboxFillSolar()" class="arcade-btn bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/50 text-xs font-semibold py-2 px-2 rounded-lg text-amber-300">
+                        ☀️ 100% Solar
+                    </button>
+                    <button onclick="sandboxHealEarth()" class="arcade-btn bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 text-xs font-semibold py-2 px-2 rounded-lg text-emerald-300 col-span-2">
+                        🌱 Heal Earth &amp; Regrow Trees
+                    </button>
+                </div>
+            </div>
+
+            <!-- Biome Selector -->
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Earth Horizon Biome</label>
+                <div class="grid grid-cols-3 gap-1">
+                    <button onclick="setBiome('forest')" class="arcade-btn bg-emerald-950/80 border border-emerald-500/40 text-[11px] font-semibold py-1.5 rounded-lg text-emerald-300">🌲 Forest</button>
+                    <button onclick="setBiome('ocean')" class="arcade-btn bg-sky-950/80 border border-sky-500/40 text-[11px] font-semibold py-1.5 rounded-lg text-sky-300">🌊 Ocean</button>
+                    <button onclick="setBiome('arctic')" class="arcade-btn bg-cyan-950/80 border border-cyan-400/40 text-[11px] font-semibold py-1.5 rounded-lg text-cyan-200">❄️ Arctic</button>
+                </div>
+            </div>
+
+            <!-- Speed Slider -->
+            <div class="space-y-1">
+                <div class="flex justify-between text-[11px] text-slate-400 font-semibold">
+                    <span>Simulation Speed</span>
+                    <span id="sbSpeedLabel" class="text-indigo-300">1.0x</span>
+                </div>
+                <input type="range" min="0.5" max="2.0" step="0.25" value="1.0"
+                    oninput="setGameSpeed(this.value)"
+                    class="w-full accent-indigo-500 cursor-pointer">
+            </div>
+        </aside>
+    </main>
+
+    <!-- Bottom Responsive Arcade Touch & Desktop Controls -->
+    <footer class="w-full max-w-[520px] mt-2 grid grid-cols-4 gap-2">
+        <button id="touchLeft"
+            class="arcade-btn py-3 rounded-xl bg-slate-900 border border-slate-700 active:bg-slate-800 text-slate-200 font-bold text-sm flex items-center justify-center shadow">
+            ◀ LEFT
+        </button>
+        <button id="touchRight"
+            class="arcade-btn py-3 rounded-xl bg-slate-900 border border-slate-700 active:bg-slate-800 text-slate-200 font-bold text-sm flex items-center justify-center shadow">
+            RIGHT ▶
+        </button>
+        <button id="touchFire"
+            class="arcade-btn py-3 rounded-xl bg-emerald-600/30 border border-emerald-400/60 active:bg-emerald-500/50 text-emerald-200 font-bold text-xs sm:text-sm flex items-center justify-center shadow">
+            ⚡ SPRAY
+        </button>
+        <button id="touchSuper" onclick="activateSolarBeam()"
+            class="arcade-btn py-3 rounded-xl bg-amber-500/25 border border-amber-400/60 active:bg-amber-500/50 text-amber-200 font-bold text-xs sm:text-sm flex items-center justify-center shadow">
+            ☀️ BEAM
+        </button>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // TERRA GIRL: ECO DEFENDER - 16-BIT PIXEL ART ARCADE ENGINE
+        // =========================================================================
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Crisp 4:5 retro arcade logical resolution
+        const LOGICAL_W = 400;
+        const LOGICAL_H = 500;
+        canvas.width = LOGICAL_W;
+        canvas.height = LOGICAL_H;
+        ctx.imageSmoothingEnabled = false;
+
+        // --- 1. RETRO WEB AUDIO CHIPTUNE SYNTHESIZER ---
+        const audio = {
+            ctx: null,
+            muted: false,
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playTone(freqStart, freqEnd, duration, type = 'square', vol = 0.08) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freqStart, now);
+                    if (freqEnd !== freqStart) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+                    }
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (e) {}
+            },
+            shoot() {
+                this.playTone(760, 290, 0.07, 'square', 0.05);
+            },
+            explosion() {
+                this.playTone(210, 45, 0.18, 'sawtooth', 0.09);
+            },
+            powerup() {
+                this.playTone(440, 880, 0.12, 'triangle', 0.1);
+                setTimeout(() => this.playTone(660, 1180, 0.16, 'triangle', 0.1), 90);
+            },
+            smogHit() {
+                this.playTone(150, 55, 0.22, 'sawtooth', 0.11);
+            },
+            solarBeam() {
+                this.playTone(280, 960, 0.45, 'sawtooth', 0.12);
+            },
+            bossAlarm() {
+                this.playTone(180, 130, 0.22, 'square', 0.1);
+                setTimeout(() => this.playTone(180, 130, 0.22, 'square', 0.1), 240);
+            }
+        };
+
+        // --- 2. PROCEDURAL 16-BIT PIXEL SPRITE BAKER ---
+        // Bakes pixel character grids onto offscreen canvases for razor-sharp rendering
+        function bakePixelSprite(grid, palette, scale = 2) {
+            const h = grid.length;
+            const w = grid[0].length;
+            const off = document.createElement('canvas');
+            off.width = w * scale;
+            off.height = h * scale;
+            const octx = off.getContext('2d');
+            octx.imageSmoothingEnabled = false;
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const ch = grid[y][x];
+                    if (ch !== '.' && palette[ch]) {
+                        octx.fillStyle = palette[ch];
+                        octx.fillRect(x * scale, y * scale, scale, scale);
+                    }
+                }
+            }
+            return off;
+        }
+
+        const SPRITE_PALETTE = {
+            // Terra Girl
+            H: '#f59e0b', // Golden hair
+            S: '#fed7aa', // Skin
+            V: '#38bdf8', // Emerald-cyan superhero visor
+            G: '#10b981', // Eco-suit emerald
+            L: '#a3e635', // Lime solar trim
+            C: '#059669', // Flowing green cape
+            B: '#facc15', // Solar boots/belt
+            // AI Drones & Data Centers
+            M: '#94a3b8', // Metallic chassis
+            D: '#334155', // Dark steel
+            R: '#f43f5e', // Crimson AI eye / server LED
+            O: '#fb923c', // Overheated core
+            P: '#a855f7', // Toxic purple smog
+            W: '#ffffff', // Highlight
+            E: '#22c55e'  // Eco-seed leaf
+        };
+
+        const bakedSprites = {
+            terraGirl: bakePixelSprite([
+                '....HHHHHH....',
+                '...HHHHHHHH...',
+                '..HHSSSSSSHH..',
+                '..HSVVVVVVSH..',
+                '..HHSSSSSSHH..',
+                '.CCGGGGGGGGCC.',
+                'CCCGGLLLLGGCCC',
+                'CC.GGGGGGGG.CC',
+                'C..GGBBBBGG..C',
+                '...GGGGGGGG...',
+                '...GG....GG...',
+                '...BB....BB...',
+                '..BBB....BBB..'
+            ], SPRITE_PALETTE, 2),
+
+            droneA: bakePixelSprite([
+                '....MMMMMM....',
+                '..MMMMMMMMMM..',
+                '.MMDDRRRRDDMM.',
+                'MMDDRRRRRRDDMM',
+                'MMMMMMMMMMMMMM',
+                '.MM..MMMM..MM.',
+                'MM....MM....MM',
+                '......OO......'
+            ], SPRITE_PALETTE, 2),
+
+            droneB: bakePixelSprite([
+                '....MMMMMM....',
+                '..MMMMMMMMMM..',
+                '.MMDDRRRRDDMM.',
+                'MMDDRRRRRRDDMM',
+                'MMMMMMMMMMMMMM',
+                '..MM..MM..MM..',
+                '.MM........MM.',
+                '.....OOOO.....'
+            ], SPRITE_PALETTE, 2),
+
+            dataCenter: bakePixelSprite([
+                '.DDDDDDDDDDDD.',
+                'DMMMMMMMMMMMMD',
+                'DMWRRDDDDDDMMD',
+                'DMMMMMMMMMMMMD',
+                'DMWRRDDDDDDMMD',
+                'DMMMMMMMMMMMMD',
+                'DMWOODDDDDDMMD',
+                'DMMMMMMMMMMMMD',
+                '.DDPPPPPPPPDD.',
+                '..PPPP..PPPP..'
+            ], SPRITE_PALETTE, 2),
+
+            ecoSeed: bakePixelSprite([
+                '....EE....',
+                '...EEEE...',
+                '..EEWWEE..',
+                '.EEWWWWEE.',
+                '.EEWLLWEE.',
+                '..EEWWEE..',
+                '...EEEE...',
+                '....EE....'
+            ], SPRITE_PALETTE, 2),
+
+            boss: bakePixelSprite([
+                '....DDDDDDDDDDDDDDDD....',
+                '..DDMMMMMMMMMMMMMMMMDD..',
+                '.DMMRRRRDDDDDDDDRRRRMMD.',
+                'DMMMRRRRRRDDDDMRRRRRRMMD',
+                'DMMMMMMMMMMMMMMMMMMMMMMD',
+                'DMWWRRDDDDDDDDDDDDRRWMMD',
+                'DMMMMMMMMMMMMMMMMMMMMMMD',
+                'DMWWOODDDDDDDDDDDDOOWMMD',
+                '.DMMMMMMMMMMMMMMMMMMMMD.',
+                '..DDPPPPDDPPPPDDPPPPDD..',
+                '...PPPP..PPPP..PPPP.....'
+            ], SPRITE_PALETTE, 3)
+        };
+
+        // --- 3. GAME STATE & ENTITIES ---
+        let gameState = {
+            mode: 'campaign',     // 'campaign' or 'sandbox'
+            running: false,
+            gameOver: false,
+            score: 0,
+            highScore: parseInt(localStorage.getItem('terraGirlHighScore') || '0', 10),
+            wave: 1,
+            ecoHealth: 200,
+            maxEcoHealth: 200,
+            lives: 5,
+            maxLives: 5,
+            solarEnergy: 50,      // 0..100
+            biome: 'forest',      // 'forest', 'ocean', 'arctic'
+            autoFire: true,       // Continuous sprayer ON by default for joyful arcade action
+            sprayMode: '3way',    // '3way', '5way', '7way'
+            godMode: false,
+            gameSpeed: 1.0,
+            animTick: 0,
+            screenShake: 0
+        };
+
+        const player = {
+            x: LOGICAL_W / 2,
+            y: LOGICAL_H - 60,
+            w: 28,
+            h: 26,
+            speed: 270,
+            cooldown: 0,
+            invulnTimer: 0,
+            powerTimer: 0,        // Eco-Seed 5-Way Piercing upgrade timer
+            superBeamTimer: 0     // Solar Flare giant beam timer
+        };
+
+        let bullets = [];
+        let enemies = [];
+        let smogDrops = [];
+        let powerups = [];
+        let particles = [];
+        let bunkers = [];
+        let stars = [];
+
+        let swarmDir = 1;
+        let swarmSpeed = 18;
+        let waveTransitionTimer = 0;
+
+        // Generate twinkling pixel starfield
+        for (let i = 0; i < 48; i++) {
+            stars.push({
+                x: Math.random() * LOGICAL_W,
+                y: Math.random() * (LOGICAL_H - 95),
+                size: Math.random() > 0.78 ? 2 : 1,
+                speed: 6 + Math.random() * 14,
+                alpha: 0.35 + Math.random() * 0.65
+            });
+        }
+
+        // Build 4 destructible pixel forest bunkers protecting Earth
+        function buildTreeBunkers() {
+            bunkers = [];
+            const positions = [66, 155, 245, 334];
+            positions.forEach(bx => {
+                bunkers.push({
+                    x: bx,
+                    y: LOGICAL_H - 96,
+                    w: 36,
+                    h: 18,
+                    hp: 5,
+                    maxHp: 5
+                });
+            });
+        }
+
+        // --- 4. INPUT HANDLING (KEYBOARD, MOUSE, TOUCH) ---
+        const keys = { left: false, right: false, fire: false };
+        let pointerActive = false;
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                keys.fire = true;
+                if (gameState.running) firePlayerSprayer();
+            }
+            if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') {
+                activateSolarBeam();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+            if (e.code === 'Space') keys.fire = false;
+        });
+
+        function updatePointerX(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width) return;
+            const relX = ((clientX - rect.left) / rect.width) * LOGICAL_W;
+            player.x = Math.max(20, Math.min(LOGICAL_W - 20, relX));
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            audio.init();
+            pointerActive = true;
+            updatePointerX(e.clientX);
+            if (gameState.running) firePlayerSprayer();
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (pointerActive && gameState.running) updatePointerX(e.clientX);
+        });
+        window.addEventListener('mouseup', () => { pointerActive = false; });
+
+        canvas.addEventListener('touchstart', (e) => {
+            audio.init();
+            pointerActive = true;
+            if (e.touches[0]) updatePointerX(e.touches[0].clientX);
+            if (gameState.running) firePlayerSprayer();
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+            if (pointerActive && e.touches[0] && gameState.running) {
+                updatePointerX(e.touches[0].clientX);
+            }
+        }, { passive: true });
+        canvas.addEventListener('touchend', () => { pointerActive = false; });
+
+        // Holdable Arcade Footer Buttons
+        function bindHoldButton(id, keyName) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const start = (e) => {
+                e.preventDefault();
+                audio.init();
+                keys[keyName] = true;
+                if (keyName === 'fire' && gameState.running) firePlayerSprayer();
+            };
+            const end = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+            };
+            el.addEventListener('mousedown', start);
+            el.addEventListener('mouseup', end);
+            el.addEventListener('mouseleave', end);
+            el.addEventListener('touchstart', start, { passive: false });
+            el.addEventListener('touchend', end, { passive: false });
+        }
+        bindHoldButton('touchLeft', 'left');
+        bindHoldButton('touchRight', 'right');
+        bindHoldButton('touchFire', 'fire');
+
+        // --- 5. WAVE & SANDBOX SPAWNERS ---
+        function spawnWave(waveNum) {
+            enemies = [];
+            swarmDir = 1;
+            swarmSpeed = 16 + Math.min(waveNum * 2.5, 32);
+
+            if (waveNum % 4 === 0) {
+                spawnMegaBoss(waveNum);
+                showToast(`⚠️ MEGA-SERVER BOSS (WAVE ${waveNum})`);
+                audio.bossAlarm();
+                return;
+            }
+
+            const rows = Math.min(3 + Math.floor(waveNum / 3), 5);
+            const cols = 7;
+            const startX = 52;
+            const startY = 48;
+            const spacingX = 50;
+            const spacingY = 36;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const isDataCenter = (r === 0) || (waveNum >= 3 && r === 1 && c % 2 === 0);
+                    enemies.push({
+                        type: isDataCenter ? 'datacenter' : 'drone',
+                        x: startX + c * spacingX,
+                        y: startY + r * spacingY,
+                        w: isDataCenter ? 28 : 24,
+                        h: isDataCenter ? 20 : 16,
+                        hp: isDataCenter ? (2 + Math.floor(waveNum / 4)) : 1,
+                        maxHp: isDataCenter ? (2 + Math.floor(waveNum / 4)) : 1,
+                        points: isDataCenter ? 250 : 100,
+                        hitFlash: 0
+                    });
+                }
+            }
+            showToast(`WAVE ${String(waveNum).padStart(2, '0')} INCOMING!`);
+        }
+
+        function spawnMegaBoss(waveNum = 4) {
+            const bossHp = 45 + waveNum * 12;
+            enemies.push({
+                type: 'boss',
+                x: LOGICAL_W / 2,
+                y: 72,
+                w: 72,
+                h: 33,
+                hp: bossHp,
+                maxHp: bossHp,
+                vx: 58,
+                attackTimer: 0,
+                points: 2000,
+                hitFlash: 0
+            });
+        }
+
+        function sandboxSpawn(kind) {
+            audio.init();
+            if (!gameState.running) startGame('sandbox');
+            if (kind === 'drones') {
+                for (let i = 0; i < 6; i++) {
+                    enemies.push({
+                        type: 'drone',
+                        x: 55 + i * 56,
+                        y: 44 + Math.random() * 24,
+                        w: 24,
+                        h: 16,
+                        hp: 1,
+                        maxHp: 1,
+                        points: 100,
+                        hitFlash: 0
+                    });
+                }
+                showToast('🤖 SPAWNED AI DRONE SQUAD');
+            } else if (kind === 'datacenters') {
+                for (let i = 0; i < 5; i++) {
+                    enemies.push({
+                        type: 'datacenter',
+                        x: 68 + i * 66,
+                        y: 52,
+                        w: 28,
+                        h: 20,
+                        hp: 3,
+                        maxHp: 3,
+                        points: 250,
+                        hitFlash: 0
+                    });
+                }
+                showToast('🏢 SPAWNED DATA CENTER ROW');
+            } else if (kind === 'boss') {
+                spawnMegaBoss(gameState.wave);
+                audio.bossAlarm();
+                showToast('👾 MEGA-SERVER OVERLORD SPAWNED');
+            }
+        }
+
+        // --- 6. UI TOGGLES & SANDBOX CONTROLS ---
+        function toggleAutoFire() {
+            gameState.autoFire = !gameState.autoFire;
+            const btn = document.getElementById('btnAutoFire');
+            btn.textContent = `🔫 Auto: ${gameState.autoFire ? 'ON' : 'OFF'}`;
+            btn.className = gameState.autoFire
+                ? 'arcade-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/30 border border-emerald-400/60 text-emerald-200 hover:bg-emerald-600/50'
+                : 'arcade-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 border border-slate-700 text-slate-400 hover:bg-slate-700';
+        }
+
+        function toggleSandboxDrawer() {
+            const panel = document.getElementById('sandboxPanel');
+            panel.classList.toggle('hidden');
+        }
+
+        function toggleMute() {
+            audio.muted = !audio.muted;
+            document.getElementById('btnMute').textContent = audio.muted ? '🔇' : '🔊';
+        }
+
+        function setSprayMode(mode) {
+            gameState.sprayMode = mode;
+            ['3way', '5way', '7way'].forEach(m => {
+                const btn = document.getElementById(m === '3way' ? 'sbSpray3' : m === '5way' ? 'sbSpray5' : 'sbSpray7');
+                if (!btn) return;
+                btn.className = m === mode
+                    ? 'arcade-btn bg-indigo-600 border border-indigo-400 text-[11px] font-bold py-1.5 px-1 rounded-lg text-white'
+                    : 'arcade-btn bg-slate-800 border border-slate-700 text-[11px] font-semibold py-1.5 px-1 rounded-lg text-slate-300';
+            });
+            audio.powerup();
+            showToast(`🔱 SPRAYER: ${mode.toUpperCase()}`);
+        }
+
+        function toggleGodMode() {
+            gameState.godMode = !gameState.godMode;
+            const btn = document.getElementById('sbGodMode');
+            btn.textContent = `🛡️ God-Mode: ${gameState.godMode ? 'ON' : 'OFF'}`;
+            btn.className = gameState.godMode
+                ? 'arcade-btn bg-indigo-600 border border-indigo-400 text-xs font-bold py-2 px-2 rounded-lg text-white'
+                : 'arcade-btn bg-slate-800 border border-slate-700 text-xs font-semibold py-2 px-2 rounded-lg text-slate-300';
+            audio.powerup();
+        }
+
+        function sandboxFillSolar() {
+            gameState.solarEnergy = 100;
+            updateHUD();
+            audio.powerup();
+            showToast('☀️ SOLAR FLARE BEAM 100% READY!');
+        }
+
+        function sandboxHealEarth() {
+            gameState.ecoHealth = gameState.maxEcoHealth;
+            gameState.lives = gameState.maxLives;
+            buildTreeBunkers();
+            updateHUD();
+            audio.powerup();
+            showToast('🌱 EARTH, SHIELDS & TREES RESTORED!');
+        }
+
+        function setBiome(biome) {
+            gameState.biome = biome;
+            showToast(`🌍 BIOME: ${biome.toUpperCase()}`);
+        }
+
+        function setGameSpeed(val) {
+            gameState.gameSpeed = parseFloat(val);
+            document.getElementById('sbSpeedLabel').textContent = `${gameState.gameSpeed.toFixed(2)}x`;
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            banner.textContent = msg;
+            banner.style.opacity = '1';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.style.opacity = '0';
+            }, 1900);
+        }
+
+        // --- 7. GAME LIFECYCLE & HUD UPDATES ---
+        function startGame(mode = 'campaign') {
+            audio.init();
+            gameState.mode = mode;
+            gameState.running = true;
+            gameState.gameOver = false;
+            gameState.score = 0;
+            gameState.wave = 1;
+            gameState.ecoHealth = gameState.maxEcoHealth;
+            gameState.lives = gameState.maxLives;
+            gameState.solarEnergy = 50;
+
+            player.x = LOGICAL_W / 2;
+            player.cooldown = 0;
+            player.invulnTimer = 0;
+            player.powerTimer = 0;
+            player.superBeamTimer = 0;
+
+            bullets = [];
+            smogDrops = [];
+            powerups = [];
+            particles = [];
+            buildTreeBunkers();
+
+            document.getElementById('overlayScreen').classList.add('hidden');
+            if (mode === 'sandbox') {
+                document.getElementById('sandboxPanel').classList.remove('hidden');
+            }
+
+            spawnWave(1);
+            updateHUD();
+        }
+
+        function triggerGameOver() {
+            gameState.running = false;
+            gameState.gameOver = true;
+            document.getElementById('overlayTitle').innerHTML = `EARTH OVERHEATED!<br><span class="text-rose-400">DATA SMOG WINS</span>`;
+            document.getElementById('overlaySubtitle').textContent = `Terra Girl fought bravely, but toxic smog overwhelmed the planet's ecosystem. Launch again to reclaim Earth!`;
+            document.getElementById('overlayStats').classList.remove('hidden');
+            document.getElementById('finalScoreText').textContent = gameState.score;
+            document.getElementById('finalWaveText').textContent = gameState.wave;
+            document.getElementById('overlayScreen').classList.remove('hidden');
+        }
+
+        function updateHUD() {
+            document.getElementById('hudScore').textContent = String(gameState.score).padStart(6, '0');
+            document.getElementById('hudHighScore').textContent = String(gameState.highScore).padStart(6, '0');
+            document.getElementById('hudWave').textContent = String(gameState.wave).padStart(2, '0');
+
+            const eco = Math.max(0, Math.min(gameState.maxEcoHealth, Math.round(gameState.ecoHealth)));
+            const ecoPct = (eco / gameState.maxEcoHealth) * 100;
+            document.getElementById('hudEcoText').textContent = `${eco}/${gameState.maxEcoHealth}`;
+            const ecoBar = document.getElementById('hudEcoBar');
+            ecoBar.style.width = `${ecoPct}%`;
+            if (ecoPct > 55) {
+                ecoBar.className = 'h-full bg-gradient-to-r from-emerald-500 to-lime-400 rounded-full transition-all duration-200';
+            } else if (ecoPct > 25) {
+                ecoBar.className = 'h-full bg-gradient-to-r from-amber-500 to-yellow-400 rounded-full transition-all duration-200';
+            } else {
+                ecoBar.className = 'h-full bg-gradient-to-r from-rose-600 to-orange-500 rounded-full transition-all duration-200';
+            }
+
+            const livesEl = document.getElementById('hudLives');
+            livesEl.textContent = '🛡️'.repeat(Math.max(0, gameState.lives)) + '🖤'.repeat(Math.max(0, gameState.maxLives - gameState.lives));
+
+            const solar = Math.max(0, Math.min(100, Math.round(gameState.solarEnergy)));
+            document.getElementById('hudSolarText').textContent = `${solar}%`;
+            document.getElementById('hudSolarBar').style.width = `${solar}%`;
+
+            const btnSuper = document.getElementById('touchSuper');
+            if (solar >= 100) {
+                btnSuper.classList.add('animate-pulse', 'ring-2', 'ring-yellow-200');
+            } else {
+                btnSuper.classList.remove('animate-pulse', 'ring-2', 'ring-yellow-200');
+            }
+        }
+
+        // --- 8. MULTI-BULLET SPRAYER & SOLAR FLARE BEAM ---
+        function firePlayerSprayer() {
+            if (!gameState.running) return;
+            const isPoweredUp = player.powerTimer > 0;
+            const cooldownLimit = isPoweredUp ? 0.095 : 0.14;
+            if (player.cooldown > 0) return;
+
+            player.cooldown = cooldownLimit;
+            audio.shoot();
+
+            let activeSpray = gameState.sprayMode;
+            if (isPoweredUp && activeSpray === '3way') {
+                activeSpray = '5way';
+            }
+
+            const speed = -490;
+            const pierceCount = (isPoweredUp || activeSpray === '7way') ? 1 : 0;
+
+            if (activeSpray === '7way') {
+                [-0.33, -0.22, -0.11, 0, 0.11, 0.22, 0.33].forEach(ang => {
+                    bullets.push({
+                        x: player.x + Math.sin(ang) * 14,
+                        y: player.y - 12,
+                        vx: Math.sin(ang) * 450,
+                        vy: Math.cos(ang) * speed,
+                        w: 4,
+                        h: 12,
+                        pierce: 1
+                    });
+                });
+            } else if (activeSpray === '5way') {
+                [-0.24, -0.12, 0, 0.12, 0.24].forEach(ang => {
+                    bullets.push({
+                        x: player.x + Math.sin(ang) * 12,
+                        y: player.y - 12,
+                        vx: Math.sin(ang) * 440,
+                        vy: Math.cos(ang) * speed,
+                        w: 4,
+                        h: 12,
+                        pierce: pierceCount
+                    });
+                });
+            } else {
+                // Default 3-Way Rapid Eco-Sprayer right from Wave 1!
+                [-0.15, 0, 0.15].forEach(ang => {
+                    bullets.push({
+                        x: player.x + Math.sin(ang) * 10,
+                        y: player.y - 12,
+                        vx: Math.sin(ang) * 430,
+                        vy: Math.cos(ang) * speed,
+                        w: 4,
+                        h: 11,
+                        pierce: 0
+                    });
+                });
+            }
+        }
+
+        function activateSolarBeam() {
+            if (!gameState.running || gameState.solarEnergy < 100) return;
+            gameState.solarEnergy = 0;
+            player.superBeamTimer = 1.4;
+            gameState.screenShake = 8;
+            audio.solarBeam();
+            showToast('☀️ SOLAR FLARE HYPER BEAM!');
+            updateHUD();
+        }
+
+        function spawnParticles(x, y, colors, count = 12) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 35 + Math.random() * 140;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    size: Math.random() > 0.5 ? 3 : 2,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 0.28 + Math.random() * 0.35
+                });
+            }
+        }
+
+        // --- 9. SIMULATION UPDATE STEP ---
+        function update(rawDt) {
+            const dt = Math.min(rawDt, 0.05) * gameState.gameSpeed;
+            gameState.animTick += dt * 4;
+
+            // Animate Starfield even on Title Overlay
+            stars.forEach(s => {
+                s.y += s.speed * dt;
+                if (s.y > LOGICAL_H - 95) {
+                    s.y = 0;
+                    s.x = Math.random() * LOGICAL_W;
+                }
+            });
+
+            if (!gameState.running) return;
+
+            if (gameState.screenShake > 0) gameState.screenShake = Math.max(0, gameState.screenShake - dt * 28);
+            if (player.cooldown > 0) player.cooldown -= dt;
+            if (player.invulnTimer > 0) player.invulnTimer -= dt;
+            if (player.powerTimer > 0) player.powerTimer -= dt;
+            if (player.superBeamTimer > 0) player.superBeamTimer -= dt;
+
+            // Player Horizontal Movement
+            let moveDir = 0;
+            if (keys.left) moveDir -= 1;
+            if (keys.right) moveDir += 1;
+            player.x += moveDir * player.speed * dt;
+            player.x = Math.max(20, Math.min(LOGICAL_W - 20, player.x));
+
+            // Continuous Auto-Fire or Manual Fire
+            if (gameState.autoFire || keys.fire || pointerActive) {
+                firePlayerSprayer();
+            }
+
+            // Solar Flare Super Beam Damage
+            if (player.superBeamTimer > 0) {
+                for (let ei = enemies.length - 1; ei >= 0; ei--) {
+                    const e = enemies[ei];
+                    if (Math.abs(e.x - player.x) < e.w / 2 + 16) {
+                        e.hp -= 24 * dt;
+                        e.hitFlash = 0.08;
+                        if (Math.random() < 0.35) {
+                            spawnParticles(e.x, e.y, ['#facc15', '#ffffff', '#22c55e'], 3);
+                        }
+                        if (e.hp <= 0) destroyEnemy(ei);
+                    }
+                }
+            }
+
+            // Update Player Sprayer Bolts
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                if (b.y < -15 || b.x < -15 || b.x > LOGICAL_W + 15) {
+                    bullets.splice(i, 1);
+                }
+            }
+
+            // Update AI Swarm & Boss Movement
+            let hitWall = false;
+            let lowestEnemyY = 0;
+
+            enemies.forEach(e => {
+                if (e.hitFlash > 0) e.hitFlash -= dt;
+
+                if (e.type === 'boss') {
+                    e.x += e.vx * dt;
+                    if (e.x > LOGICAL_W - 46 || e.x < 46) e.vx *= -1;
+
+                    e.attackTimer += dt;
+                    if (e.attackTimer >= 1.65) {
+                        e.attackTimer = 0;
+                        [-24, 0, 24].forEach(offset => {
+                            smogDrops.push({
+                                x: e.x + offset,
+                                y: e.y + 18,
+                                vy: 125 + Math.random() * 25,
+                                radius: 5
+                            });
+                        });
+                    }
+                } else {
+                    e.x += swarmDir * swarmSpeed * dt;
+                    if (e.x > LOGICAL_W - 24 || e.x < 24) hitWall = true;
+                    if (e.y + e.h / 2 > lowestEnemyY) lowestEnemyY = e.y + e.h / 2;
+
+                    const smogChance = e.type === 'datacenter' ? 0.22 : 0.08;
+                    if (Math.random() < smogChance * dt) {
+                        smogDrops.push({
+                            x: e.x,
+                            y: e.y + e.h / 2,
+                            vy: (e.type === 'datacenter' ? 115 : 135) + Math.min(gameState.wave * 2.5, 35),
+                            radius: e.type === 'datacenter' ? 5 : 4
+                        });
+                    }
+                }
+            });
+
+            if (hitWall) {
+                swarmDir *= -1;
+                enemies.forEach(e => {
+                    if (e.type !== 'boss') e.y += 9;
+                });
+            }
+
+            // If AI swarm reaches Terra Girl's altitude, push them back & deal moderate damage
+            if (lowestEnemyY >= player.y - 12 && !gameState.godMode) {
+                enemies.forEach(e => {
+                    if (e.type !== 'boss') e.y -= 70;
+                });
+                gameState.ecoHealth = Math.max(0, gameState.ecoHealth - 25);
+                gameState.screenShake = 7;
+                audio.smogHit();
+                updateHUD();
+                showToast('⚠️ SWARM BREACH! -25 EARTH HP');
+                if (gameState.ecoHealth <= 0) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+
+            // Bullet vs Enemy Collisions
+            for (let bi = bullets.length - 1; bi >= 0; bi--) {
+                const b = bullets[bi];
+                let bulletUsed = false;
+
+                for (let ei = enemies.length - 1; ei >= 0; ei--) {
+                    const e = enemies[ei];
+                    if (Math.abs(b.x - e.x) < (e.w / 2 + b.w / 2) &&
+                        Math.abs(b.y - e.y) < (e.h / 2 + b.h / 2)) {
+                        e.hp -= 1;
+                        e.hitFlash = 0.09;
+                        spawnParticles(b.x, b.y, ['#86efac', '#38bdf8', '#ffffff'], 4);
+
+                        if (e.hp <= 0) {
+                            destroyEnemy(ei);
+                        } else {
+                            audio.playTone(310, 190, 0.05, 'square', 0.05);
+                        }
+
+                        if (b.pierce && b.pierce > 0) {
+                            b.pierce -= 1;
+                        } else {
+                            bulletUsed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (bulletUsed) bullets.splice(bi, 1);
+            }
+
+            // Update Falling Toxic Smog Blobs
+            for (let si = smogDrops.length - 1; si >= 0; si--) {
+                const s = smogDrops[si];
+                s.y += s.vy * dt;
+
+                // 1. Check Forest Bunker Protection
+                let blocked = false;
+                for (let ki = bunkers.length - 1; ki >= 0; ki--) {
+                    const bk = bunkers[ki];
+                    if (Math.abs(s.x - bk.x) < bk.w / 2 + s.radius &&
+                        Math.abs(s.y - bk.y) < bk.h / 2 + s.radius) {
+                        bk.hp -= 1;
+                        spawnParticles(s.x, s.y, ['#22c55e', '#a855f7'], 7);
+                        if (bk.hp <= 0) bunkers.splice(ki, 1);
+                        blocked = true;
+                        break;
+                    }
+                }
+                if (blocked) {
+                    smogDrops.splice(si, 1);
+                    continue;
+                }
+
+                // 2. Check Terra Girl Hit (Uses her 5 Eco-Shields)
+                if (Math.abs(s.x - player.x) < 12 && Math.abs(s.y - player.y) < 13) {
+                    smogDrops.splice(si, 1);
+                    spawnParticles(player.x, player.y, ['#a855f7', '#f43f5e'], 12);
+                    if (!gameState.godMode && player.invulnTimer <= 0) {
+                        gameState.lives -= 1;
+                        player.invulnTimer = 1.25;
+                        gameState.ecoHealth = Math.max(0, gameState.ecoHealth - 5);
+                        gameState.screenShake = 6;
+                        audio.smogHit();
+                        updateHUD();
+                        if (gameState.lives <= 0 || gameState.ecoHealth <= 0) {
+                            triggerGameOver();
+                            return;
+                        } else {
+                            showToast(`🛡️ SHIELD HIT! ${gameState.lives} LEFT`);
+                        }
+                    }
+                    continue;
+                }
+
+                // 3. Check Earth Surface Pollution Hit (-5 HP out of 200 HP)
+                if (s.y >= LOGICAL_H - 36) {
+                    smogDrops.splice(si, 1);
+                    spawnParticles(s.x, LOGICAL_H - 36, ['#a855f7', '#78350f', '#fb923c'], 9);
+                    if (!gameState.godMode) {
+                        gameState.ecoHealth -= 5;
+                        gameState.screenShake = 3;
+                        audio.smogHit();
+                        updateHUD();
+                        if (gameState.ecoHealth <= 0) {
+                            triggerGameOver();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // Update Falling Eco-Seed Powerups
+            for (let pi = powerups.length - 1; pi >= 0; pi--) {
+                const p = powerups[pi];
+                p.y += 85 * dt;
+
+                if (Math.abs(p.x - player.x) < 22 && Math.abs(p.y - player.y) < 22) {
+                    powerups.splice(pi, 1);
+                    audio.powerup();
+                    gameState.score += 150;
+                    gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 18);
+                    gameState.solarEnergy = Math.min(100, gameState.solarEnergy + 25);
+                    player.powerTimer = 9.0; // Upgrades sprayer into 5-Way Piercing Mega-Sprayer!
+                    spawnParticles(player.x, player.y, ['#22c55e', '#facc15', '#ffffff'], 16);
+                    showToast('🌱 ECO-SEED! 5-WAY PIERCING SPRAYER!');
+                    updateHUD();
+                    continue;
+                }
+
+                if (p.y > LOGICAL_H - 32) {
+                    gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 8);
+                    updateHUD();
+                    powerups.splice(pi, 1);
+                }
+            }
+
+            // Update Pixel Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+
+            // Check Campaign Wave Clear
+            if (enemies.length === 0 && gameState.mode === 'campaign') {
+                waveTransitionTimer += dt;
+                if (waveTransitionTimer >= 1.1) {
+                    waveTransitionTimer = 0;
+                    gameState.wave += 1;
+                    gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 25);
+                    if (gameState.wave % 3 === 0) buildTreeBunkers();
+                    spawnWave(gameState.wave);
+                    updateHUD();
+                }
+            }
+        }
+
+        function destroyEnemy(index) {
+            const e = enemies[index];
+            enemies.splice(index, 1);
+
+            audio.explosion();
+            gameState.score += e.points;
+            if (gameState.score > gameState.highScore) {
+                gameState.highScore = gameState.score;
+                localStorage.setItem('terraGirlHighScore', String(gameState.highScore));
+            }
+
+            gameState.solarEnergy = Math.min(100, gameState.solarEnergy + (e.type === 'boss' ? 60 : e.type === 'datacenter' ? 14 : 6));
+            if (e.type === 'datacenter' || e.type === 'boss') {
+                gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + (e.type === 'boss' ? 40 : 4));
+            }
+
+            const explosionColors = e.type === 'boss'
+                ? ['#facc15', '#f43f5e', '#a855f7', '#ffffff']
+                : ['#38bdf8', '#fb923c', '#facc15', '#ffffff'];
+            spawnParticles(e.x, e.y, explosionColors, e.type === 'boss' ? 42 : 15);
+
+            if (e.type === 'boss') {
+                gameState.screenShake = 14;
+                showToast('🎉 AI OVERLORD DEFEATED! +2000 PTS');
+            }
+
+            if (e.type === 'datacenter' || e.type === 'boss' || Math.random() < 0.22) {
+                powerups.push({ x: e.x, y: e.y });
+            }
+
+            updateHUD();
+        }
+
+        // --- 10. PIXEL ART RENDERING PIPELINE ---
+        function drawEarthHorizon() {
+            const horizonY = LOGICAL_H - 36;
+            const healthRatio = Math.max(0, Math.min(1, gameState.ecoHealth / gameState.maxEcoHealth));
+
+            // Biome color palette shifts smoothly toward polluted wasteland if health drops
+            let crustTop = '#16a34a';
+            let crustDeep = '#14532d';
+            let accent = '#38bdf8';
+
+            if (gameState.biome === 'ocean') {
+                crustTop = '#0284c7';
+                crustDeep = '#1e3a8a';
+                accent = '#22d3ee';
+            } else if (gameState.biome === 'arctic') {
+                crustTop = '#e0f2fe';
+                crustDeep = '#0369a1';
+                accent = '#bae6fd';
+            }
+
+            if (healthRatio < 0.35) {
+                crustTop = '#78350f';
+                crustDeep = '#451a03';
+                accent = '#a855f7';
+            } else if (healthRatio < 0.65) {
+                crustTop = '#65a30d';
+                crustDeep = '#3f6212';
+            }
+
+            // Atmospheric Halo
+            const grad = ctx.createLinearGradient(0, horizonY - 22, 0, horizonY);
+            grad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+            grad.addColorStop(1, healthRatio > 0.35 ? 'rgba(16, 185, 129, 0.24)' : 'rgba(168, 85, 247, 0.28)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, horizonY - 22, LOGICAL_W, 22);
+
+            // Pixelated Planetary Ground
+            ctx.fillStyle = crustDeep;
+            ctx.fillRect(0, horizonY + 8, LOGICAL_W, 28);
+            ctx.fillStyle = crustTop;
+            ctx.fillRect(0, horizonY, LOGICAL_W, 10);
+
+            // Pixel Surface Details (Water/Trees or Toxic Puddles)
+            for (let x = 8; x < LOGICAL_W; x += 28) {
+                ctx.fillStyle = accent;
+                ctx.fillRect(x, horizonY + 4, 14, 4);
+                if (healthRatio > 0.45 && gameState.biome === 'forest') {
+                    // Mini pixel pines along the horizon
+                    ctx.fillStyle = '#15803d';
+                    ctx.fillRect(x + 18, horizonY - 6, 6, 6);
+                    ctx.fillStyle = '#22c55e';
+                    ctx.fillRect(x + 19, horizonY - 9, 4, 4);
+                }
+            }
+        }
+
+        function drawTreeBunkers() {
+            bunkers.forEach(bk => {
+                const bx = Math.round(bk.x - bk.w / 2);
+                const by = Math.round(bk.y - bk.h / 2);
+                const ratio = bk.hp / bk.maxHp;
+
+                // Pixel Canopy
+                ctx.fillStyle = ratio > 0.6 ? '#22c55e' : ratio > 0.3 ? '#eab308' : '#f97316';
+                ctx.fillRect(bx + 4, by, bk.w - 8, 8);
+                ctx.fillRect(bx, by + 4, bk.w, 8);
+
+                // Pixel Tree Trunks
+                ctx.fillStyle = '#78350f';
+                ctx.fillRect(bx + 7, by + 12, 5, 6);
+                ctx.fillRect(bx + bk.w - 12, by + 12, 5, 6);
+            });
+        }
+
+        function render() {
+            ctx.save();
+
+            // Screen Shake on Explosion / Shield Hit
+            if (gameState.screenShake > 0) {
+                const dx = (Math.random() - 0.5) * gameState.screenShake;
+                const dy = (Math.random() - 0.5) * gameState.screenShake;
+                ctx.translate(dx, dy);
+            }
+
+            // Deep Space Sky
+            ctx.fillStyle = '#040711';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // Twinkling Pixel Stars
+            stars.forEach(s => {
+                ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+                ctx.fillRect(Math.round(s.x), Math.round(s.y), s.size, s.size);
+            });
+
+            // Earth Horizon & Destructible Forest Bunkers
+            drawEarthHorizon();
+            drawTreeBunkers();
+
+            // Solar Flare Hyper Beam
+            if (player.superBeamTimer > 0) {
+                const pulse = Math.sin(gameState.animTick * 8) * 4;
+                const beamW = 28 + pulse;
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
+                ctx.fillRect(Math.round(player.x - beamW / 2), 0, Math.round(beamW), Math.round(player.y - 12));
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(Math.round(player.x - 8), 0, 16, Math.round(player.y - 12));
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(Math.round(player.x - 3), 0, 6, Math.round(player.y - 12));
+            }
+
+            // Terra Girl Superhero Sprite
+            const hoverY = Math.sin(gameState.animTick * 1.5) * 2;
+            const px = Math.round(player.x - player.w / 2);
+            const py = Math.round(player.y - player.h / 2 + hoverY);
+
+            if (player.invulnTimer <= 0 || Math.floor(gameState.animTick * 6) % 2 === 0) {
+                ctx.drawImage(bakedSprites.terraGirl, px, py, player.w, player.h);
+            }
+
+            // Glowing Aura Ring when Eco-Seed 5-Way Powerup is Active
+            if (player.powerTimer > 0) {
+                ctx.strokeStyle = '#a3e635';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(px - 3, py - 3, player.w + 6, player.h + 6);
+            }
+
+            // Player Multi-Sprayer Solar Bolts
+            bullets.forEach(b => {
+                ctx.fillStyle = b.pierce ? '#facc15' : '#22c55e';
+                ctx.fillRect(Math.round(b.x - b.w / 2), Math.round(b.y - b.h / 2), b.w, b.h);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - b.h / 2 + 2), 2, b.h - 4);
+            });
+
+            // Invading AI Drones, Data Center Racks & Boss
+            const frameToggle = Math.floor(gameState.animTick) % 2 === 0;
+            enemies.forEach(e => {
+                const ex = Math.round(e.x - e.w / 2);
+                const ey = Math.round(e.y - e.h / 2);
+
+                if (e.hitFlash > 0) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(ex, ey, e.w, e.h);
+                } else if (e.type === 'boss') {
+                    ctx.drawImage(bakedSprites.boss, ex, ey, e.w, e.h);
+                    // Boss Health Bar
+                    const hpRatio = Math.max(0, e.hp / e.maxHp);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(ex, ey - 8, e.w, 4);
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.fillRect(ex, ey - 8, Math.round(e.w * hpRatio), 4);
+                } else if (e.type === 'datacenter') {
+                    ctx.drawImage(bakedSprites.dataCenter, ex, ey, e.w, e.h);
+                } else {
+                    ctx.drawImage(frameToggle ? bakedSprites.droneA : bakedSprites.droneB, ex, ey, e.w, e.h);
+                }
+            });
+
+            // Toxic Purple Smog Blobs
+            smogDrops.forEach(s => {
+                const sx = Math.round(s.x);
+                const sy = Math.round(s.y);
+                ctx.fillStyle = '#9333ea';
+                ctx.fillRect(sx - 4, sy - 4, 8, 8);
+                ctx.fillStyle = '#e879f9';
+                ctx.fillRect(sx - 2, sy - 2, 4, 4);
+            });
+
+            // Falling Eco-Seed Powerups
+            powerups.forEach(p => {
+                ctx.drawImage(bakedSprites.ecoSeed, Math.round(p.x - 10), Math.round(p.y - 8), 20, 16);
+            });
+
+            // Pixel Explosion Particles
+            particles.forEach(pt => {
+                ctx.fillStyle = pt.color;
+                ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+            });
+
+            ctx.restore();
+        }
+
+        // --- 11. MAIN ANIMATION LOOP ---
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            update(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            buildTreeBunkers();
+            updateHUD();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

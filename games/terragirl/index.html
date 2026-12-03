@@ -6,19 +6,20 @@
     <title>TERRAGIRL</title>
 
     <!-- OpenGraph & Social Preview Meta Tags -->
+    <!-- NOTE: When deploying to production (e.g., GitHub Pages, Vercel, Netlify), replace './og-image.png' with your full hosted URL such as 'https://yourdomain.com/og-image.png' -->
     <meta property="og:title" content="TERRAGIRL">
     <meta property="og:description" content="Defend Earth from rogue AI drones and polluting Data Centers in this 16-bit Space Invaders-style pixel art arcade and sandbox game!">
     <meta property="og:type" content="website">
-    <meta property="og:image" content="./terragirl-cover.jpeg">
+    <meta property="og:image" content="./og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="675">
-    <meta property="og:image:alt" content="TERRAGIRL 16-bit pixel art arcade banner showing Terra Girl blasting AI robots and polluting data centers above Earth">
+    <meta property="og:image:alt" content="TERRAGIRL 16-bit pixel art arcade banner showing a light-skinned Black superhero girl with braids blasting AI robots and polluting data centers above polar bears and Earth">
 
     <!-- Twitter / X Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="TERRAGIRL">
-    <meta name="twitter:description" content="Defend Earth from rogue AI drones and polluting Data Centers in this 16-bit Space Invaders-style pixel art arcade and sandbox game!">
-    <meta name="twitter:image" content="./terragirl-cover.jpeg">
+    <meta name="twitter:description" content="Defend Earth and rescue Arctic polar bears from rogue AI drones and polluting Data Centers in this 16-bit Space Invaders-style pixel art arcade and sandbox game!">
+    <meta name="twitter:image" content="./og-image.png">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -76,7 +77,7 @@
                 </div>
                 <div>
                     <h1 class="font-pixel text-[11px] sm:text-xs text-emerald-400 leading-tight">TERRA GIRL</h1>
-                    <p class="text-[11px] text-slate-400 font-medium">Eco Defender • 16-Bit Arcade</p>
+                    <p class="text-[11px] text-slate-400 font-medium">Eco Defender &amp; Peaches 🐶</p>
                 </div>
             </div>
 
@@ -89,6 +90,10 @@
                 <div class="hidden sm:block">
                     <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Best</div>
                     <div id="hudHighScore" class="font-pixel text-xs sm:text-sm text-slate-300">000000</div>
+                </div>
+                <div>
+                    <div class="text-[9px] uppercase tracking-wider text-cyan-300 font-bold">Bears</div>
+                    <div id="hudBears" class="font-pixel text-xs sm:text-sm text-cyan-200">🐻00</div>
                 </div>
                 <div>
                     <div class="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Wave</div>
@@ -163,7 +168,7 @@
             <!-- Start / Game Over Overlay -->
             <div id="overlayScreen" class="absolute inset-0 bg-slate-950/88 backdrop-blur-xs flex flex-col items-center justify-center p-5 text-center z-30">
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold mb-3">
-                    <span>🌱 3-Way Eco-Sprayer Ready</span>
+                    <span>🌱 3-Way Eco-Sprayer + 🐶 Peaches Ready</span>
                 </div>
 
                 <h2 id="overlayTitle" class="font-pixel text-lg sm:text-xl text-emerald-400 leading-relaxed mb-2 drop-shadow">
@@ -171,7 +176,7 @@
                 </h2>
 
                 <p id="overlaySubtitle" class="text-xs sm:text-sm text-slate-300 max-w-sm leading-relaxed mb-4">
-                    Rogue AI drones &amp; polluting Data Centers are dropping toxic smog on Earth! Blast them with Terra Girl's 3-way solar sprayer and collect Eco-Seeds to upgrade to a 5-way piercing beam.
+                    Rogue AI drones &amp; polluting Data Centers are dropping toxic smog on Earth! Team up with Terra Girl &amp; her tiny puppy <strong>Peaches</strong> to blast bots, fetch Eco-Seeds, and rescue Arctic polar bears!
                 </p>
 
                 <!-- Final Score Summary (Visible on Game Over) -->
@@ -181,6 +186,10 @@
                         <div>
                             <div class="text-[9px] text-slate-400 mb-1">SCORE</div>
                             <div id="finalScoreText" class="text-amber-300">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[9px] text-slate-400 mb-1">BEARS</div>
+                            <div id="finalBearsText" class="text-cyan-200">0</div>
                         </div>
                         <div>
                             <div class="text-[9px] text-slate-400 mb-1">WAVE</div>
@@ -246,6 +255,9 @@
                     <button onclick="sandboxSpawn('boss')" class="arcade-btn bg-rose-950/70 hover:bg-rose-900/70 border border-rose-500/50 text-xs font-semibold py-2 px-2 rounded-lg text-amber-300 col-span-2">
                         👾 Spawn Mega-Server Boss
                     </button>
+                    <button onclick="sandboxSpawn('polarbear')" class="arcade-btn bg-cyan-950/80 hover:bg-cyan-900/80 border border-cyan-400/50 text-xs font-semibold py-2 px-2 rounded-lg text-cyan-200 col-span-2">
+                        🐻 Spawn Polar Bear Rescue
+                    </button>
                 </div>
             </div>
 
@@ -253,6 +265,12 @@
             <div class="space-y-1.5">
                 <label class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Superhero &amp; Earth Tools</label>
                 <div class="grid grid-cols-2 gap-1.5">
+                    <button id="sbPeachesToggle" onclick="togglePeachesCompanion()" class="arcade-btn bg-emerald-700/40 border border-emerald-400/60 text-xs font-bold py-2 px-2 rounded-lg text-emerald-200">
+                        🐶 Peaches: ON
+                    </button>
+                    <button id="sbPeachesBoost" onclick="triggerPeachesBarkBoost()" class="arcade-btn bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/50 text-xs font-semibold py-2 px-2 rounded-lg text-amber-200">
+                        🐾 Bark Boost
+                    </button>
                     <button id="sbGodMode" onclick="toggleGodMode()" class="arcade-btn bg-slate-800 border border-slate-700 text-xs font-semibold py-2 px-2 rounded-lg text-slate-300">
                         🛡️ God-Mode: OFF
                     </button>
@@ -371,6 +389,10 @@
             solarBeam() {
                 this.playTone(280, 960, 0.45, 'sawtooth', 0.12);
             },
+            bark() {
+                this.playTone(620, 940, 0.06, 'triangle', 0.06);
+                setTimeout(() => this.playTone(780, 1080, 0.06, 'triangle', 0.05), 55);
+            },
             bossAlarm() {
                 this.playTone(180, 130, 0.22, 'square', 0.1);
                 setTimeout(() => this.playTone(180, 130, 0.22, 'square', 0.1), 240);
@@ -400,14 +422,24 @@
         }
 
         const SPRITE_PALETTE = {
-            // Terra Girl
-            H: '#f59e0b', // Golden hair
-            S: '#fed7aa', // Skin
+            // Terra Girl (Light-skinned Black superheroine with dark braids & gold ties)
+            H: '#271710', // Dark espresso braids
+            T: '#facc15', // Golden braid ties & solar boots/belt
+            S: '#c68652', // Warm light-brown skin tone
             V: '#38bdf8', // Emerald-cyan superhero visor
             G: '#10b981', // Eco-suit emerald
             L: '#a3e635', // Lime solar trim
             C: '#059669', // Flowing green cape
             B: '#facc15', // Solar boots/belt
+            // Peaches (Tiny fluffy white-fur puppy with pink ear/collar & emerald cape)
+            F: '#ffffff', // Fluffy snow-white puppy fur
+            K: '#fbcfe8', // Cute soft pink inner ear / blush
+            A: '#e2e8f0', // Soft cream/silver fur shading
+            // Polar Bears & Ice
+            U: '#f8fafc', // Snow-white polar bear fur
+            I: '#bae6fd', // Ice shading
+            N: '#0f172a', // Polar bear nose/eyes
+            Q: '#fb7185', // Thermal heat-cage bars
             // AI Drones & Data Centers
             M: '#94a3b8', // Metallic chassis
             D: '#334155', // Dark steel
@@ -423,16 +455,62 @@
                 '....HHHHHH....',
                 '...HHHHHHHH...',
                 '..HHSSSSSSHH..',
-                '..HSVVVVVVSH..',
-                '..HHSSSSSSHH..',
+                '.HHSVVVVVVSHH.',
+                '.THHSSSSSSHHT.',
                 '.CCGGGGGGGGCC.',
-                'CCCGGLLLLGGCCC',
-                'CC.GGGGGGGG.CC',
-                'C..GGBBBBGG..C',
+                'HCCCGGLLLLGGCC',
+                'TCC.GGGGGGGG.H',
+                'C..GGBBBBGG..T',
                 '...GGGGGGGG...',
                 '...GG....GG...',
                 '...BB....BB...',
                 '..BBB....BBB..'
+            ], SPRITE_PALETTE, 2),
+
+            peachesRight: bakePixelSprite([
+                '...FF..FF...',
+                '..FKFFFFKF..',
+                '..FFFFFFFF..',
+                '..FFNFFNFF..',
+                '..FFFNNFFF..',
+                'CCGGGGGGFF..',
+                'CCCGGGGFFFF.',
+                'CC.AFFFFFFA.',
+                '...FF....FF.'
+            ], SPRITE_PALETTE, 2),
+
+            peachesLeft: bakePixelSprite([
+                '...FF..FF...',
+                '..FKFFFFKF..',
+                '..FFFFFFFF..',
+                '..FFNFFNFF..',
+                '..FFFNNFFF..',
+                '..FFGGGGGGCC',
+                '.FFFFGGGGCCC',
+                '.AFFFFFFA.CC',
+                '.FF....FF...'
+            ], SPRITE_PALETTE, 2),
+
+            polarBear: bakePixelSprite([
+                '..UU......UU..',
+                '.UUUUUUUUUUUU.',
+                '.UUNUUUUUUNUU.',
+                '.UUUUUNNUUUUU.',
+                'UUUUUUUUUUUUUU',
+                'UUUIIUUUUIIUUU',
+                '.UUUUUUUUUUUU.',
+                '..UU..UU..UU..'
+            ], SPRITE_PALETTE, 2),
+
+            trappedPolarBear: bakePixelSprite([
+                'QQQQQQQQQQQQQQ',
+                'Q.UU......UU.Q',
+                'QUUUUUUUUUUUUQ',
+                'QUUNUUUUUUNUUQ',
+                'QUUUUUNNUUUUUQ',
+                'QUUUUUUUUUUUUQ',
+                'Q.UU..UU..UU.Q',
+                'QQQQQQQQQQQQQQ'
             ], SPRITE_PALETTE, 2),
 
             droneA: bakePixelSprite([
@@ -503,6 +581,7 @@
             gameOver: false,
             score: 0,
             highScore: parseInt(localStorage.getItem('terraGirlHighScore') || '0', 10),
+            bearsSaved: 0,
             wave: 1,
             ecoHealth: 200,
             maxEcoHealth: 200,
@@ -512,6 +591,7 @@
             biome: 'forest',      // 'forest', 'ocean', 'arctic'
             autoFire: true,       // Continuous sprayer ON by default for joyful arcade action
             sprayMode: '3way',    // '3way', '5way', '7way'
+            peachesEnabled: true, // Peaches companion puppy active
             godMode: false,
             gameSpeed: 1.0,
             animTick: 0,
@@ -530,10 +610,26 @@
             superBeamTimer: 0     // Solar Flare giant beam timer
         };
 
+        // Peaches: Tiny fluffy white-fur puppy sidekick hovering alongside Terra Girl
+        const peaches = {
+            x: LOGICAL_W / 2 + 24,
+            y: LOGICAL_H - 64,
+            w: 22,
+            h: 18,
+            side: 1,              // 1 = right of Terra Girl, -1 = left
+            barkCooldown: 0,
+            barkBoostTimer: 0,
+            woofTimer: 0,
+            dashTarget: null
+        };
+
         let bullets = [];
         let enemies = [];
         let smogDrops = [];
         let powerups = [];
+        let bearRescues = [];
+        let horizonBears = [];
+        let floatingCallouts = [];
         let particles = [];
         let bunkers = [];
         let stars = [];
@@ -541,6 +637,14 @@
         let swarmDir = 1;
         let swarmSpeed = 18;
         let waveTransitionTimer = 0;
+
+        // Initialize cute roaming polar bears on the Arctic ice floe region of Earth
+        function initHorizonBears() {
+            horizonBears = [
+                { x: 288, minX: 268, maxX: 332, dir: 1, cheerTimer: 0 },
+                { x: 356, minX: 334, maxX: 386, dir: -1, cheerTimer: 0 }
+            ];
+        }
 
         // Generate twinkling pixel starfield
         for (let i = 0; i < 48; i++) {
@@ -740,7 +844,55 @@
                 spawnMegaBoss(gameState.wave);
                 audio.bossAlarm();
                 showToast('👾 MEGA-SERVER OVERLORD SPAWNED');
+            } else if (kind === 'polarbear') {
+                spawnPolarBearRescue(80 + Math.random() * (LOGICAL_W - 160), 75);
+                showToast('🐻 POLAR BEAR HEAT-CAGE SPAWNED!');
             }
+        }
+
+        function spawnPolarBearRescue(x, y) {
+            bearRescues.push({
+                x: Math.max(30, Math.min(LOGICAL_W - 30, x)),
+                y: y,
+                w: 28,
+                h: 16,
+                vy: 52,
+                hp: 2,
+                swayPhase: Math.random() * Math.PI * 2
+            });
+        }
+        function rescuePolarBear(index, byPeaches = false) {
+            const b = bearRescues[index];
+            bearRescues.splice(index, 1);
+            if (byPeaches) {
+                audio.bark();
+            } else {
+                audio.powerup();
+            }
+
+            const bonusPts = byPeaches ? 50 : 0;
+            gameState.bearsSaved += 1;
+            gameState.score += 250 + bonusPts;
+            if (gameState.score > gameState.highScore) {
+                gameState.highScore = gameState.score;
+                localStorage.setItem('terraGirlHighScore', String(gameState.highScore));
+            }
+            gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 10);
+            gameState.solarEnergy = Math.min(100, gameState.solarEnergy + 15);
+
+            // Make horizon bears jump & cheer!
+            horizonBears.forEach(hb => { hb.cheerTimer = 1.6; });
+
+            spawnParticles(b.x, b.y, ['#ffffff', '#bae6fd', '#22c55e', '#facc15'], 18);
+            if (byPeaches) {
+                peaches.woofTimer = 1.1;
+                addFloatingCallout(b.x, b.y - 6, '🐶 PEACHES RESCUE! +300', '#fef08a');
+                showToast('🐶 PEACHES RESCUED A POLAR BEAR! +300 PTS');
+            } else {
+                addFloatingCallout(b.x, b.y - 6, '🐻 POLAR BEAR SAVED! +250', '#67e8f9');
+                showToast('🐻 POLAR BEAR SAVED! +250 PTS & +10 HP');
+            }
+            updateHUD();
         }
 
         // --- 6. UI TOGGLES & SANDBOX CONTROLS ---
@@ -786,11 +938,43 @@
             audio.powerup();
         }
 
+        function togglePeachesCompanion() {
+            gameState.peachesEnabled = !gameState.peachesEnabled;
+            const btn = document.getElementById('sbPeachesToggle');
+            if (btn) {
+                btn.textContent = `🐶 Peaches: ${gameState.peachesEnabled ? 'ON' : 'OFF'}`;
+                btn.className = gameState.peachesEnabled
+                    ? 'arcade-btn bg-emerald-700/40 border border-emerald-400/60 text-xs font-bold py-2 px-2 rounded-lg text-emerald-200'
+                    : 'arcade-btn bg-slate-800 border border-slate-700 text-xs font-semibold py-2 px-2 rounded-lg text-slate-400';
+            }
+            if (gameState.peachesEnabled) {
+                peaches.x = player.x + 24;
+                peaches.y = player.y - 4;
+                peaches.woofTimer = 1.0;
+                audio.bark();
+                showToast('🐶 PEACHES JOINED THE FIGHT!');
+            } else {
+                showToast('🐶 PEACHES RESTING AT BASE');
+            }
+        }
+
+        function triggerPeachesBarkBoost() {
+            audio.init();
+            if (!gameState.running) startGame('sandbox');
+            if (!gameState.peachesEnabled) togglePeachesCompanion();
+            peaches.barkBoostTimer = 10.0;
+            peaches.woofTimer = 1.3;
+            audio.bark();
+            spawnParticles(peaches.x, peaches.y, ['#fef08a', '#ffffff', '#22c55e'], 14);
+            addFloatingCallout(peaches.x, peaches.y - 12, 'WOOF! HYPER BARK!', '#fef08a');
+            showToast('🐾 PEACHES HYPER BARK-SHOT ACTIVE!');
+        }
+
         function sandboxFillSolar() {
             gameState.solarEnergy = 100;
             updateHUD();
             audio.powerup();
-            showToast('☀️ SOLAR FLARE BEAM 100% READY!');
+            showToast('☀️ SOLAR FLARE BEAM 100% CHARGED!');
         }
 
         function sandboxHealEarth() {
@@ -830,6 +1014,7 @@
             gameState.running = true;
             gameState.gameOver = false;
             gameState.score = 0;
+            gameState.bearsSaved = 0;
             gameState.wave = 1;
             gameState.ecoHealth = gameState.maxEcoHealth;
             gameState.lives = gameState.maxLives;
@@ -841,10 +1026,20 @@
             player.powerTimer = 0;
             player.superBeamTimer = 0;
 
+            peaches.x = player.x + 24;
+            peaches.y = player.y - 4;
+            peaches.side = 1;
+            peaches.barkCooldown = 0;
+            peaches.barkBoostTimer = 0;
+            peaches.woofTimer = 1.0;
+
             bullets = [];
             smogDrops = [];
             powerups = [];
+            bearRescues = [];
+            floatingCallouts = [];
             particles = [];
+            initHorizonBears();
             buildTreeBunkers();
 
             document.getElementById('overlayScreen').classList.add('hidden');
@@ -863,6 +1058,7 @@
             document.getElementById('overlaySubtitle').textContent = `Terra Girl fought bravely, but toxic smog overwhelmed the planet's ecosystem. Launch again to reclaim Earth!`;
             document.getElementById('overlayStats').classList.remove('hidden');
             document.getElementById('finalScoreText').textContent = gameState.score;
+            document.getElementById('finalBearsText').textContent = gameState.bearsSaved;
             document.getElementById('finalWaveText').textContent = gameState.wave;
             document.getElementById('overlayScreen').classList.remove('hidden');
         }
@@ -870,6 +1066,7 @@
         function updateHUD() {
             document.getElementById('hudScore').textContent = String(gameState.score).padStart(6, '0');
             document.getElementById('hudHighScore').textContent = String(gameState.highScore).padStart(6, '0');
+            document.getElementById('hudBears').textContent = `🐻${String(gameState.bearsSaved).padStart(2, '0')}`;
             document.getElementById('hudWave').textContent = String(gameState.wave).padStart(2, '0');
 
             const eco = Math.max(0, Math.min(gameState.maxEcoHealth, Math.round(gameState.ecoHealth)));
@@ -956,12 +1153,66 @@
                     });
                 });
             }
+
+            // Peaches Companion Sonic Bark-Shot alongside Terra Girl!
+            if (gameState.peachesEnabled && peaches.barkCooldown <= 0) {
+                const boosted = peaches.barkBoostTimer > 0;
+                peaches.barkCooldown = boosted ? 0.14 : 0.28;
+                const barkAngles = boosted ? [-0.14, 0, 0.14] : [0];
+
+                // Aim slightly toward nearest AI threat or smog cloud if one is close
+                let aimVx = 0;
+                let nearestThreat = null;
+                let bestDist = 230;
+                enemies.forEach(e => {
+                    const d = Math.hypot(e.x - peaches.x, e.y - peaches.y);
+                    if (d < bestDist && e.y < peaches.y) {
+                        bestDist = d;
+                        nearestThreat = e;
+                    }
+                });
+                if (!nearestThreat) {
+                    smogDrops.forEach(s => {
+                        const d = Math.hypot(s.x - peaches.x, s.y - peaches.y);
+                        if (d < 170 && s.y < peaches.y) {
+                            nearestThreat = s;
+                        }
+                    });
+                }
+                if (nearestThreat) {
+                    const dx = nearestThreat.x - peaches.x;
+                    const dy = nearestThreat.y - peaches.y;
+                    const len = Math.max(1, Math.hypot(dx, dy));
+                    aimVx = (dx / len) * 440;
+                }
+
+                barkAngles.forEach(offsetAng => {
+                    bullets.push({
+                        x: peaches.x,
+                        y: peaches.y - 8,
+                        vx: aimVx + Math.sin(offsetAng) * 320,
+                        vy: -450,
+                        w: 5,
+                        h: 8,
+                        pierce: boosted ? 1 : 0,
+                        isBark: true
+                    });
+                });
+
+                if (Math.random() < 0.18) {
+                    peaches.woofTimer = 0.45;
+                }
+            }
         }
 
         function activateSolarBeam() {
-            if (!gameState.running || gameState.solarEnergy < 100) return;
+            if (!gameState.running) return;
+            if (gameState.solarEnergy < 100) {
+                showToast('☀️ SOLAR BEAM CHARGING... BLAST MORE BOTS!');
+                return;
+            }
             gameState.solarEnergy = 0;
-            player.superBeamTimer = 1.4;
+            player.superBeamTimer = 1.6;
             gameState.screenShake = 8;
             audio.solarBeam();
             showToast('☀️ SOLAR FLARE HYPER BEAM!');
@@ -970,41 +1221,91 @@
 
         function spawnParticles(x, y, colors, count = 12) {
             for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const spd = 35 + Math.random() * 140;
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 28 + Math.random() * 115;
                 particles.push({
                     x,
                     y,
-                    vx: Math.cos(angle) * spd,
-                    vy: Math.sin(angle) * spd,
-                    size: Math.random() > 0.5 ? 3 : 2,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    size: Math.random() > 0.65 ? 3 : 2,
                     color: colors[Math.floor(Math.random() * colors.length)],
-                    life: 0.28 + Math.random() * 0.35
+                    life: 0.35 + Math.random() * 0.35
                 });
             }
         }
 
-        // --- 9. SIMULATION UPDATE STEP ---
+        function addFloatingCallout(x, y, text, color = '#ffffff') {
+            floatingCallouts.push({
+                x: Math.max(55, Math.min(LOGICAL_W - 55, x)),
+                y,
+                text,
+                color,
+                life: 1.35
+            });
+        }
+
+        function damagePlayer() {
+            if (gameState.godMode || player.invulnTimer > 0) return;
+            player.invulnTimer = 1.6;
+            gameState.lives -= 1;
+            gameState.screenShake = 10;
+            audio.smogHit();
+            spawnParticles(player.x, player.y, ['#f43f5e', '#fb923c', '#ffffff'], 18);
+            updateHUD();
+            if (gameState.lives <= 0) {
+                triggerGameOver();
+            } else {
+                showToast(`🛡️ ECO-SHIELD HIT! (${gameState.lives} LEFT)`);
+            }
+        }
+
+        function damageEarth(amount) {
+            if (gameState.godMode) return;
+            gameState.ecoHealth = Math.max(0, gameState.ecoHealth - amount);
+            gameState.screenShake = Math.max(gameState.screenShake, 5);
+            audio.smogHit();
+            updateHUD();
+            if (gameState.ecoHealth <= 0) {
+                triggerGameOver();
+            }
+        }
+
+        // --- 9. MAIN SIMULATION UPDATE LOOP ---
         function update(rawDt) {
             const dt = Math.min(rawDt, 0.05) * gameState.gameSpeed;
             gameState.animTick += dt * 4;
 
-            // Animate Starfield even on Title Overlay
+            if (gameState.screenShake > 0) {
+                gameState.screenShake = Math.max(0, gameState.screenShake - dt * 35);
+            }
+
+            // Twinkling Starfield & Roaming Horizon Polar Bears (Always alive even on title screen!)
             stars.forEach(s => {
-                s.y += s.speed * dt;
+                s.y += s.speed * dt * 0.35;
                 if (s.y > LOGICAL_H - 95) {
                     s.y = 0;
                     s.x = Math.random() * LOGICAL_W;
                 }
             });
 
+            horizonBears.forEach(hb => {
+                hb.x += hb.dir * 12 * dt;
+                if (hb.x > hb.maxX) { hb.x = hb.maxX; hb.dir = -1; }
+                if (hb.x < hb.minX) { hb.x = hb.minX; hb.dir = 1; }
+                if (hb.cheerTimer > 0) hb.cheerTimer -= dt;
+            });
+
             if (!gameState.running) return;
 
-            if (gameState.screenShake > 0) gameState.screenShake = Math.max(0, gameState.screenShake - dt * 28);
+            // Player Timers
             if (player.cooldown > 0) player.cooldown -= dt;
             if (player.invulnTimer > 0) player.invulnTimer -= dt;
             if (player.powerTimer > 0) player.powerTimer -= dt;
             if (player.superBeamTimer > 0) player.superBeamTimer -= dt;
+            if (peaches.barkCooldown > 0) peaches.barkCooldown -= dt;
+            if (peaches.barkBoostTimer > 0) peaches.barkBoostTimer -= dt;
+            if (peaches.woofTimer > 0) peaches.woofTimer -= dt;
 
             // Player Horizontal Movement
             let moveDir = 0;
@@ -1013,217 +1314,311 @@
             player.x += moveDir * player.speed * dt;
             player.x = Math.max(20, Math.min(LOGICAL_W - 20, player.x));
 
-            // Continuous Auto-Fire or Manual Fire
-            if (gameState.autoFire || keys.fire || pointerActive) {
+            // Continuous Auto-Sprayer or Manual Fire
+            if (gameState.autoFire || keys.fire) {
                 firePlayerSprayer();
             }
 
-            // Solar Flare Super Beam Damage
-            if (player.superBeamTimer > 0) {
-                for (let ei = enemies.length - 1; ei >= 0; ei--) {
-                    const e = enemies[ei];
-                    if (Math.abs(e.x - player.x) < e.w / 2 + 16) {
-                        e.hp -= 24 * dt;
-                        e.hitFlash = 0.08;
-                        if (Math.random() < 0.35) {
-                            spawnParticles(e.x, e.y, ['#facc15', '#ffffff', '#22c55e'], 3);
+            // Update Peaches Companion Puppy (Orbits Terra Girl, dashes to fetch Eco-Seeds & rescue Polar Bears!)
+            if (gameState.peachesEnabled) {
+                if (moveDir !== 0) {
+                    peaches.side = moveDir > 0 ? 1 : -1;
+                }
+                let targetX = player.x + peaches.side * 24;
+                let targetY = player.y - 4 + Math.sin(gameState.animTick * 2.4) * 3;
+                let fetching = false;
+
+                // Prioritize dashing toward nearby trapped Polar Bear Heat-Cages
+                let closestBearIdx = -1;
+                let closestBearDist = 145;
+                bearRescues.forEach((br, idx) => {
+                    const d = Math.hypot(br.x - player.x, br.y - player.y);
+                    if (d < closestBearDist) {
+                        closestBearDist = d;
+                        closestBearIdx = idx;
+                    }
+                });
+
+                if (closestBearIdx !== -1) {
+                    const br = bearRescues[closestBearIdx];
+                    targetX = br.x;
+                    targetY = br.y;
+                    fetching = true;
+                } else {
+                    // Otherwise dash/magnetize nearby falling Eco-Seeds
+                    let closestSeed = null;
+                    let closestSeedDist = 135;
+                    powerups.forEach(p => {
+                        const d = Math.hypot(p.x - player.x, p.y - player.y);
+                        if (d < closestSeedDist) {
+                            closestSeedDist = d;
+                            closestSeed = p;
                         }
-                        if (e.hp <= 0) destroyEnemy(ei);
+                    });
+                    if (closestSeed) {
+                        targetX = closestSeed.x;
+                        targetY = closestSeed.y;
+                        fetching = true;
                     }
                 }
+
+                const followSpeed = fetching ? 11.5 : 8.5;
+                peaches.x += (targetX - peaches.x) * Math.min(1, followSpeed * dt);
+                peaches.y += (targetY - peaches.y) * Math.min(1, followSpeed * dt);
+                peaches.x = Math.max(14, Math.min(LOGICAL_W - 14, peaches.x));
+                peaches.y = Math.max(40, Math.min(LOGICAL_H - 44, peaches.y));
             }
 
-            // Update Player Sprayer Bolts
+            // Update Player Sprayer Bolts & Peaches' Sonic Bark-Shots
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const b = bullets[i];
                 b.x += b.vx * dt;
                 b.y += b.vy * dt;
+
+                // Peaches' Sonic Bark-Shots also zap incoming purple smog clouds!
+                if (b.isBark) {
+                    let zappedSmog = false;
+                    for (let si = smogDrops.length - 1; si >= 0; si--) {
+                        const s = smogDrops[si];
+                        if (Math.abs(b.x - s.x) < 10 && Math.abs(b.y - s.y) < 10) {
+                            smogDrops.splice(si, 1);
+                            spawnParticles(s.x, s.y, ['#fef08a', '#ffffff', '#e879f9'], 6);
+                            audio.playTone(720, 980, 0.04, 'triangle', 0.04);
+                            if (!b.pierce) {
+                                bullets.splice(i, 1);
+                                zappedSmog = true;
+                            }
+                            break;
+                        }
+                    }
+                    if (zappedSmog) continue;
+                }
+
                 if (b.y < -15 || b.x < -15 || b.x > LOGICAL_W + 15) {
                     bullets.splice(i, 1);
                 }
             }
 
-            // Update AI Swarm & Boss Movement
-            let hitWall = false;
-            let lowestEnemyY = 0;
-
+            // Update Enemies (Space Invaders Swarm + Mega-Server Overlord Boss)
+            let hitEdge = false;
             enemies.forEach(e => {
                 if (e.hitFlash > 0) e.hitFlash -= dt;
 
                 if (e.type === 'boss') {
                     e.x += e.vx * dt;
-                    if (e.x > LOGICAL_W - 46 || e.x < 46) e.vx *= -1;
+                    if (e.x > LOGICAL_W - 44) { e.x = LOGICAL_W - 44; e.vx = -Math.abs(e.vx); }
+                    if (e.x < 44) { e.x = 44; e.vx = Math.abs(e.vx); }
 
                     e.attackTimer += dt;
-                    if (e.attackTimer >= 1.65) {
+                    if (e.attackTimer >= 1.45) {
                         e.attackTimer = 0;
-                        [-24, 0, 24].forEach(offset => {
-                            smogDrops.push({
-                                x: e.x + offset,
-                                y: e.y + 18,
-                                vy: 125 + Math.random() * 25,
-                                radius: 5
-                            });
+                        [-45, 0, 45].forEach(spreadVx => {
+                            smogDrops.push({ x: e.x, y: e.y + 18, vx: spreadVx, vy: 115 });
                         });
+                        if (Math.random() < 0.35 && bearRescues.length < 2) {
+                            spawnPolarBearRescue(e.x, e.y + 20);
+                        }
                     }
                 } else {
                     e.x += swarmDir * swarmSpeed * dt;
-                    if (e.x > LOGICAL_W - 24 || e.x < 24) hitWall = true;
-                    if (e.y + e.h / 2 > lowestEnemyY) lowestEnemyY = e.y + e.h / 2;
-
-                    const smogChance = e.type === 'datacenter' ? 0.22 : 0.08;
-                    if (Math.random() < smogChance * dt) {
-                        smogDrops.push({
-                            x: e.x,
-                            y: e.y + e.h / 2,
-                            vy: (e.type === 'datacenter' ? 115 : 135) + Math.min(gameState.wave * 2.5, 35),
-                            radius: e.type === 'datacenter' ? 5 : 4
-                        });
+                    if (e.x > LOGICAL_W - 22 || e.x < 22) {
+                        hitEdge = true;
+                    }
+                    // Polluting Data Centers & Drones drop toxic purple smog
+                    const dropRate = e.type === 'datacenter' ? 0.24 : 0.09;
+                    if (Math.random() < dropRate * dt && smogDrops.length < 14) {
+                        smogDrops.push({ x: e.x, y: e.y + 10, vx: 0, vy: 105 + Math.min(gameState.wave * 4, 45) });
                     }
                 }
             });
 
-            if (hitWall) {
+            if (hitEdge) {
                 swarmDir *= -1;
                 enemies.forEach(e => {
-                    if (e.type !== 'boss') e.y += 9;
+                    if (e.type !== 'boss') {
+                        e.y += 10;
+                    }
                 });
             }
 
-            // If AI swarm reaches Terra Girl's altitude, push them back & deal moderate damage
-            if (lowestEnemyY >= player.y - 12 && !gameState.godMode) {
-                enemies.forEach(e => {
-                    if (e.type !== 'boss') e.y -= 70;
-                });
-                gameState.ecoHealth = Math.max(0, gameState.ecoHealth - 25);
-                gameState.screenShake = 7;
-                audio.smogHit();
-                updateHUD();
-                showToast('⚠️ SWARM BREACH! -25 EARTH HP');
-                if (gameState.ecoHealth <= 0) {
-                    triggerGameOver();
-                    return;
+            // Check Bullet vs Enemy Collisions & Solar Beam Damage
+            for (let ei = enemies.length - 1; ei >= 0; ei--) {
+                const e = enemies[ei];
+
+                // Solar Flare Super Beam continuous melting
+                if (player.superBeamTimer > 0 && Math.abs(e.x - player.x) < (e.w / 2 + 14)) {
+                    e.hp -= 28 * dt;
+                    e.hitFlash = 0.08;
+                    if (Math.random() < 0.35) {
+                        spawnParticles(e.x, e.y, ['#fef08a', '#fb923c'], 2);
+                    }
+                    if (e.hp <= 0) {
+                        destroyEnemy(ei);
+                        continue;
+                    }
                 }
-            }
 
-            // Bullet vs Enemy Collisions
-            for (let bi = bullets.length - 1; bi >= 0; bi--) {
-                const b = bullets[bi];
-                let bulletUsed = false;
-
-                for (let ei = enemies.length - 1; ei >= 0; ei--) {
-                    const e = enemies[ei];
+                // Multi-Sprayer Bolt Collisions
+                let destroyed = false;
+                for (let bi = bullets.length - 1; bi >= 0; bi--) {
+                    const b = bullets[bi];
                     if (Math.abs(b.x - e.x) < (e.w / 2 + b.w / 2) &&
                         Math.abs(b.y - e.y) < (e.h / 2 + b.h / 2)) {
                         e.hp -= 1;
-                        e.hitFlash = 0.09;
-                        spawnParticles(b.x, b.y, ['#86efac', '#38bdf8', '#ffffff'], 4);
+                        e.hitFlash = 0.08;
+                        spawnParticles(b.x, b.y, ['#22c55e', '#fef08a'], 4);
+
+                        if (b.pierce > 0) {
+                            b.pierce -= 1;
+                        } else {
+                            bullets.splice(bi, 1);
+                        }
 
                         if (e.hp <= 0) {
                             destroyEnemy(ei);
+                            destroyed = true;
                         } else {
-                            audio.playTone(310, 190, 0.05, 'square', 0.05);
+                            audio.playTone(340, 220, 0.04, 'square', 0.04);
                         }
-
-                        if (b.pierce && b.pierce > 0) {
-                            b.pierce -= 1;
-                        } else {
-                            bulletUsed = true;
-                            break;
-                        }
-                    }
-                }
-
-                if (bulletUsed) bullets.splice(bi, 1);
-            }
-
-            // Update Falling Toxic Smog Blobs
-            for (let si = smogDrops.length - 1; si >= 0; si--) {
-                const s = smogDrops[si];
-                s.y += s.vy * dt;
-
-                // 1. Check Forest Bunker Protection
-                let blocked = false;
-                for (let ki = bunkers.length - 1; ki >= 0; ki--) {
-                    const bk = bunkers[ki];
-                    if (Math.abs(s.x - bk.x) < bk.w / 2 + s.radius &&
-                        Math.abs(s.y - bk.y) < bk.h / 2 + s.radius) {
-                        bk.hp -= 1;
-                        spawnParticles(s.x, s.y, ['#22c55e', '#a855f7'], 7);
-                        if (bk.hp <= 0) bunkers.splice(ki, 1);
-                        blocked = true;
                         break;
                     }
                 }
-                if (blocked) {
-                    smogDrops.splice(si, 1);
-                    continue;
-                }
+                if (destroyed) continue;
 
-                // 2. Check Terra Girl Hit (Uses her 5 Eco-Shields)
-                if (Math.abs(s.x - player.x) < 12 && Math.abs(s.y - player.y) < 13) {
-                    smogDrops.splice(si, 1);
-                    spawnParticles(player.x, player.y, ['#a855f7', '#f43f5e'], 12);
-                    if (!gameState.godMode && player.invulnTimer <= 0) {
-                        gameState.lives -= 1;
-                        player.invulnTimer = 1.25;
-                        gameState.ecoHealth = Math.max(0, gameState.ecoHealth - 5);
-                        gameState.screenShake = 6;
-                        audio.smogHit();
-                        updateHUD();
-                        if (gameState.lives <= 0 || gameState.ecoHealth <= 0) {
-                            triggerGameOver();
-                            return;
-                        } else {
-                            showToast(`🛡️ SHIELD HIT! ${gameState.lives} LEFT`);
-                        }
+                // Enemy Collision with Terra Girl or Earth Horizon
+                if (Math.abs(e.x - player.x) < (e.w / 2 + 10) && Math.abs(e.y - player.y) < (e.h / 2 + 10)) {
+                    damagePlayer();
+                    if (e.type !== 'boss') {
+                        enemies.splice(ei, 1);
                     }
-                    continue;
-                }
-
-                // 3. Check Earth Surface Pollution Hit (-5 HP out of 200 HP)
-                if (s.y >= LOGICAL_H - 36) {
-                    smogDrops.splice(si, 1);
-                    spawnParticles(s.x, LOGICAL_H - 36, ['#a855f7', '#78350f', '#fb923c'], 9);
-                    if (!gameState.godMode) {
-                        gameState.ecoHealth -= 5;
-                        gameState.screenShake = 3;
-                        audio.smogHit();
-                        updateHUD();
-                        if (gameState.ecoHealth <= 0) {
-                            triggerGameOver();
-                            return;
-                        }
-                    }
+                } else if (e.y >= LOGICAL_H - 46) {
+                    damageEarth(e.type === 'datacenter' ? 20 : 12);
+                    enemies.splice(ei, 1);
                 }
             }
 
-            // Update Falling Eco-Seed Powerups
+            // Update Toxic Purple Smog Blobs
+            for (let si = smogDrops.length - 1; si >= 0; si--) {
+                const s = smogDrops[si];
+                s.x += (s.vx || 0) * dt;
+                s.y += s.vy * dt;
+
+                // Check Tree Bunker interception
+                let blockedByTree = false;
+                for (let ti = bunkers.length - 1; ti >= 0; ti--) {
+                    const bk = bunkers[ti];
+                    if (Math.abs(s.x - bk.x) < bk.w / 2 + 3 && Math.abs(s.y - bk.y) < bk.h / 2 + 3) {
+                        bk.hp -= 1;
+                        spawnParticles(s.x, s.y, ['#22c55e', '#a855f7'], 6);
+                        if (bk.hp <= 0) bunkers.splice(ti, 1);
+                        smogDrops.splice(si, 1);
+                        blockedByTree = true;
+                        break;
+                    }
+                }
+                if (blockedByTree) continue;
+
+                // Check Hit on Terra Girl
+                if (Math.abs(s.x - player.x) < 14 && Math.abs(s.y - player.y) < 14) {
+                    smogDrops.splice(si, 1);
+                    damagePlayer();
+                    continue;
+                }
+
+                // Check Hit on Earth Horizon
+                if (s.y >= LOGICAL_H - 36) {
+                    smogDrops.splice(si, 1);
+                    spawnParticles(s.x, LOGICAL_H - 36, ['#a855f7', '#78350f'], 6);
+                    damageEarth(5);
+                }
+            }
+
+            // Update Falling Eco-Seed Powerups (Collected by Terra Girl OR fetched by Peaches!)
             for (let pi = powerups.length - 1; pi >= 0; pi--) {
                 const p = powerups[pi];
                 p.y += 85 * dt;
 
-                if (Math.abs(p.x - player.x) < 22 && Math.abs(p.y - player.y) < 22) {
+                const caughtByPlayer = Math.abs(p.x - player.x) < 22 && Math.abs(p.y - player.y) < 22;
+                const fetchedByPeaches = gameState.peachesEnabled && Math.abs(p.x - peaches.x) < 20 && Math.abs(p.y - peaches.y) < 20;
+
+                if (caughtByPlayer || fetchedByPeaches) {
                     powerups.splice(pi, 1);
-                    audio.powerup();
-                    gameState.score += 150;
+                    if (fetchedByPeaches && !caughtByPlayer) {
+                        audio.bark();
+                        peaches.woofTimer = 1.0;
+                        addFloatingCallout(peaches.x, peaches.y - 10, '🐶 PEACHES FETCH! +200', '#a3e635');
+                        showToast('🐶 PEACHES FETCHED ECO-SEED! 5-WAY SPRAYER!');
+                    } else {
+                        audio.powerup();
+                        showToast('🌱 ECO-SEED! 5-WAY PIERCING SPRAYER!');
+                    }
+                    gameState.score += fetchedByPeaches && !caughtByPlayer ? 200 : 150;
                     gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 18);
                     gameState.solarEnergy = Math.min(100, gameState.solarEnergy + 25);
                     player.powerTimer = 9.0; // Upgrades sprayer into 5-Way Piercing Mega-Sprayer!
                     spawnParticles(player.x, player.y, ['#22c55e', '#facc15', '#ffffff'], 16);
-                    showToast('🌱 ECO-SEED! 5-WAY PIERCING SPRAYER!');
                     updateHUD();
                     continue;
                 }
 
-                if (p.y > LOGICAL_H - 32) {
-                    gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 8);
-                    updateHUD();
+                if (p.y > LOGICAL_H + 12) {
                     powerups.splice(pi, 1);
                 }
             }
 
-            // Update Pixel Particles
+            // Update Falling Trapped Polar Bear Heat-Cages
+            for (let ri = bearRescues.length - 1; ri >= 0; ri--) {
+                const br = bearRescues[ri];
+                br.swayPhase += dt * 3;
+                br.y += br.vy * dt;
+                br.x += Math.sin(br.swayPhase) * 24 * dt;
+                br.x = Math.max(24, Math.min(LOGICAL_W - 24, br.x));
+
+                // Check if Terra Girl touches the cage directly to rescue
+                if (Math.abs(br.x - player.x) < 24 && Math.abs(br.y - player.y) < 22) {
+                    rescuePolarBear(ri, false);
+                    continue;
+                }
+
+                // Check if Peaches dashes into the cage to rescue the polar bear (+50 bonus!)
+                if (gameState.peachesEnabled && Math.abs(br.x - peaches.x) < 20 && Math.abs(br.y - peaches.y) < 20) {
+                    rescuePolarBear(ri, true);
+                    continue;
+                }
+
+                // Check if Solar Flare Super Beam frees the bear
+                if (player.superBeamTimer > 0 && Math.abs(br.x - player.x) < 28) {
+                    rescuePolarBear(ri, false);
+                    continue;
+                }
+
+                // Check if Eco-Sprayer bolts crack open the Heat-Cage
+                let rescuedByShot = false;
+                for (let bi = bullets.length - 1; bi >= 0; bi--) {
+                    const b = bullets[bi];
+                    if (Math.abs(b.x - br.x) < (br.w / 2 + b.w / 2) &&
+                        Math.abs(b.y - br.y) < (br.h / 2 + b.h / 2)) {
+                        br.hp -= 1;
+                        spawnParticles(b.x, b.y, ['#bae6fd', '#ffffff', '#fb7185'], 5);
+                        if (!b.pierce) bullets.splice(bi, 1);
+                        if (br.hp <= 0) {
+                            rescuePolarBear(ri, Boolean(b.isBark));
+                            rescuedByShot = true;
+                        } else {
+                            audio.playTone(520, 740, 0.06, 'triangle', 0.07);
+                        }
+                        break;
+                    }
+                }
+                if (rescuedByShot) continue;
+
+                // Safe landing on Earth's Arctic Ice Floe auto-frees the polar bear!
+                if (br.y >= LOGICAL_H - 42) {
+                    rescuePolarBear(ri, false);
+                }
+            }
+
+            // Update Explosion Particles & Floating Text Callouts
             for (let i = particles.length - 1; i >= 0; i--) {
                 const pt = particles[i];
                 pt.x += pt.vx * dt;
@@ -1232,25 +1627,33 @@
                 if (pt.life <= 0) particles.splice(i, 1);
             }
 
-            // Check Campaign Wave Clear
+            for (let i = floatingCallouts.length - 1; i >= 0; i--) {
+                const fc = floatingCallouts[i];
+                fc.y -= 24 * dt;
+                fc.life -= dt;
+                if (fc.life <= 0) floatingCallouts.splice(i, 1);
+            }
+
+            // Advance Campaign Waves when Screen Cleared
             if (enemies.length === 0 && gameState.mode === 'campaign') {
                 waveTransitionTimer += dt;
                 if (waveTransitionTimer >= 1.1) {
                     waveTransitionTimer = 0;
                     gameState.wave += 1;
                     gameState.ecoHealth = Math.min(gameState.maxEcoHealth, gameState.ecoHealth + 25);
-                    if (gameState.wave % 3 === 0) buildTreeBunkers();
                     spawnWave(gameState.wave);
                     updateHUD();
                 }
+            } else {
+                waveTransitionTimer = 0;
             }
         }
 
         function destroyEnemy(index) {
             const e = enemies[index];
             enemies.splice(index, 1);
-
             audio.explosion();
+
             gameState.score += e.points;
             if (gameState.score > gameState.highScore) {
                 gameState.highScore = gameState.score;
@@ -1272,9 +1675,15 @@
                 showToast('🎉 AI OVERLORD DEFEATED! +2000 PTS');
             }
 
-            if (e.type === 'datacenter' || e.type === 'boss' || Math.random() < 0.22) {
+            // Data Centers & Bosses can release trapped Polar Bear Heat-Cages for rescue!
+            if ((e.type === 'datacenter' || e.type === 'boss') && bearRescues.length < 2 && Math.random() < 0.35) {
+                spawnPolarBearRescue(e.x, e.y);
+            } else if (e.type === 'datacenter' || e.type === 'boss' || Math.random() < 0.22) {
                 powerups.push({ x: e.x, y: e.y });
             }
+
+            // Make Arctic polar bears cheer whenever Terra Girl destroys an enemy!
+            horizonBears.forEach(hb => { hb.cheerTimer = Math.max(hb.cheerTimer, 0.75); });
 
             updateHUD();
         }
@@ -1311,28 +1720,38 @@
             // Atmospheric Halo
             const grad = ctx.createLinearGradient(0, horizonY - 22, 0, horizonY);
             grad.addColorStop(0, 'rgba(16, 185, 129, 0)');
-            grad.addColorStop(1, healthRatio > 0.35 ? 'rgba(16, 185, 129, 0.24)' : 'rgba(168, 85, 247, 0.28)');
+            grad.addColorStop(1, healthRatio < 0.35 ? 'rgba(168, 85, 247, 0.22)' : 'rgba(56, 189, 248, 0.24)');
             ctx.fillStyle = grad;
             ctx.fillRect(0, horizonY - 22, LOGICAL_W, 22);
 
-            // Pixelated Planetary Ground
+            // Earth Crust & Ocean/Arctic Regions
             ctx.fillStyle = crustDeep;
-            ctx.fillRect(0, horizonY + 8, LOGICAL_W, 28);
-            ctx.fillStyle = crustTop;
-            ctx.fillRect(0, horizonY, LOGICAL_W, 10);
+            ctx.fillRect(0, horizonY, LOGICAL_W, 36);
 
-            // Pixel Surface Details (Water/Trees or Toxic Puddles)
-            for (let x = 8; x < LOGICAL_W; x += 28) {
-                ctx.fillStyle = accent;
-                ctx.fillRect(x, horizonY + 4, 14, 4);
-                if (healthRatio > 0.45 && gameState.biome === 'forest') {
-                    // Mini pixel pines along the horizon
-                    ctx.fillStyle = '#15803d';
-                    ctx.fillRect(x + 18, horizonY - 6, 6, 6);
-                    ctx.fillStyle = '#22c55e';
-                    ctx.fillRect(x + 19, horizonY - 9, 4, 4);
-                }
-            }
+            ctx.fillStyle = crustTop;
+            ctx.fillRect(0, horizonY, LOGICAL_W, 8);
+
+            // Ocean Patch
+            ctx.fillStyle = accent;
+            ctx.fillRect(148, horizonY, 114, 14);
+
+            // Arctic Ice Floe Region on Right Side (Home of the Polar Bears)
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(262, horizonY, 138, 12);
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(262, horizonY + 8, 138, 6);
+
+            // Roaming Arctic Polar Bears on the Ice Floe
+            horizonBears.forEach(hb => {
+                const jumpY = hb.cheerTimer > 0 ? Math.abs(Math.sin(gameState.animTick * 5)) * 5 : 0;
+                ctx.drawImage(
+                    bakedSprites.polarBear,
+                    Math.round(hb.x - 14),
+                    Math.round(horizonY - 14 - jumpY),
+                    28,
+                    16
+                );
+            });
         }
 
         function drawTreeBunkers() {
@@ -1389,6 +1808,41 @@
                 ctx.fillRect(Math.round(player.x - 3), 0, 6, Math.round(player.y - 12));
             }
 
+            // AI Drones, Polluting Data Centers & Mega-Server Boss
+            const animFrame = Math.floor(gameState.animTick) % 2;
+            enemies.forEach(e => {
+                const ex = Math.round(e.x - e.w / 2);
+                const ey = Math.round(e.y - e.h / 2);
+
+                let sprite = bakedSprites.droneA;
+                if (e.type === 'drone') {
+                    sprite = animFrame === 0 ? bakedSprites.droneA : bakedSprites.droneB;
+                } else if (e.type === 'datacenter') {
+                    sprite = bakedSprites.dataCenter;
+                } else if (e.type === 'boss') {
+                    sprite = bakedSprites.boss;
+                }
+
+                ctx.drawImage(sprite, ex, ey, e.w, e.h);
+
+                // White Hit Flash Overlay
+                if (e.hitFlash > 0) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+                    ctx.fillRect(ex, ey, e.w, e.h);
+                }
+
+                // Health Bar for Multi-HP Data Centers & Boss
+                if (e.maxHp > 1 && e.hp < e.maxHp) {
+                    const barW = e.type === 'boss' ? 60 : 22;
+                    const bx = Math.round(e.x - barW / 2);
+                    const by = ey - 5;
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(bx, by, barW, 3);
+                    ctx.fillStyle = e.type === 'boss' ? '#f43f5e' : '#fb923c';
+                    ctx.fillRect(bx, by, Math.max(2, Math.round(barW * (e.hp / e.maxHp))), 3);
+                }
+            });
+
             // Terra Girl Superhero Sprite
             const hoverY = Math.sin(gameState.animTick * 1.5) * 2;
             const px = Math.round(player.x - player.w / 2);
@@ -1405,35 +1859,50 @@
                 ctx.strokeRect(px - 3, py - 3, player.w + 6, player.h + 6);
             }
 
-            // Player Multi-Sprayer Solar Bolts
-            bullets.forEach(b => {
-                ctx.fillStyle = b.pierce ? '#facc15' : '#22c55e';
-                ctx.fillRect(Math.round(b.x - b.w / 2), Math.round(b.y - b.h / 2), b.w, b.h);
+            // Peaches Companion Puppy Sprite (Tiny white-fur puppy with fluttering emerald cape)
+            if (gameState.peachesEnabled) {
+                const pex = Math.round(peaches.x - peaches.w / 2);
+                const pey = Math.round(peaches.y - peaches.h / 2);
+                const puppySprite = peaches.side >= 0 ? bakedSprites.peachesRight : bakedSprites.peachesLeft;
+                ctx.drawImage(puppySprite, pex, pey, peaches.w, peaches.h);
+
+                // Animated wagging white pixel tail
+                const tailWag = Math.round(Math.sin(gameState.animTick * 9) * 2);
+                const tailX = peaches.side >= 0 ? pex - 2 : pex + peaches.w;
                 ctx.fillStyle = '#ffffff';
-                ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - b.h / 2 + 2), 2, b.h - 4);
-            });
+                ctx.fillRect(tailX, pey + 9 + tailWag, 3, 3);
 
-            // Invading AI Drones, Data Center Racks & Boss
-            const frameToggle = Math.floor(gameState.animTick) % 2 === 0;
-            enemies.forEach(e => {
-                const ex = Math.round(e.x - e.w / 2);
-                const ey = Math.round(e.y - e.h / 2);
+                // Golden Bark-Boost Aura
+                if (peaches.barkBoostTimer > 0) {
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(pex - 2, pey - 2, peaches.w + 4, peaches.h + 4);
+                }
 
-                if (e.hitFlash > 0) {
+                // Cute Pixel 'WOOF!' Speech Bubble
+                if (peaches.woofTimer > 0) {
+                    ctx.font = 'bold 6px "Press Start 2P", monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#040711';
+                    ctx.fillText('WOOF!', Math.round(peaches.x) + 1, pey - 4);
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillText('WOOF!', Math.round(peaches.x), pey - 5);
+                }
+            }
+
+            // Player Multi-Sprayer Solar Bolts & Peaches' Sonic Bark-Shots
+            bullets.forEach(b => {
+                if (b.isBark) {
+                    // Golden-white sonic bark crescent
+                    ctx.fillStyle = '#fde047';
+                    ctx.fillRect(Math.round(b.x - 4), Math.round(b.y - 2), 8, 4);
                     ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(ex, ey, e.w, e.h);
-                } else if (e.type === 'boss') {
-                    ctx.drawImage(bakedSprites.boss, ex, ey, e.w, e.h);
-                    // Boss Health Bar
-                    const hpRatio = Math.max(0, e.hp / e.maxHp);
-                    ctx.fillStyle = '#1e293b';
-                    ctx.fillRect(ex, ey - 8, e.w, 4);
-                    ctx.fillStyle = '#f43f5e';
-                    ctx.fillRect(ex, ey - 8, Math.round(e.w * hpRatio), 4);
-                } else if (e.type === 'datacenter') {
-                    ctx.drawImage(bakedSprites.dataCenter, ex, ey, e.w, e.h);
+                    ctx.fillRect(Math.round(b.x - 2), Math.round(b.y - 4), 4, 3);
                 } else {
-                    ctx.drawImage(frameToggle ? bakedSprites.droneA : bakedSprites.droneB, ex, ey, e.w, e.h);
+                    ctx.fillStyle = b.pierce ? '#facc15' : '#22c55e';
+                    ctx.fillRect(Math.round(b.x - b.w / 2), Math.round(b.y - b.h / 2), b.w, b.h);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - b.h / 2 + 2), 2, b.h - 4);
                 }
             });
 
@@ -1452,10 +1921,31 @@
                 ctx.drawImage(bakedSprites.ecoSeed, Math.round(p.x - 10), Math.round(p.y - 8), 20, 16);
             });
 
+            // Falling Trapped Polar Bear Heat-Cages
+            bearRescues.forEach(br => {
+                const bx = Math.round(br.x - br.w / 2);
+                const by = Math.round(br.y - br.h / 2);
+                ctx.drawImage(bakedSprites.trappedPolarBear, bx, by, br.w, br.h);
+                // Thermal heat pulse border
+                ctx.strokeStyle = Math.floor(gameState.animTick * 4) % 2 === 0 ? '#fb7185' : '#fde047';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(bx - 1, by - 1, br.w + 2, br.h + 2);
+            });
+
             // Pixel Explosion Particles
             particles.forEach(pt => {
                 ctx.fillStyle = pt.color;
                 ctx.fillRect(Math.round(pt.x), Math.round(pt.y), pt.size, pt.size);
+            });
+
+            // Floating Rescue Callouts
+            ctx.font = 'bold 9px "Press Start 2P", monospace';
+            ctx.textAlign = 'center';
+            floatingCallouts.forEach(fc => {
+                ctx.fillStyle = '#040711';
+                ctx.fillText(fc.text, Math.round(fc.x) + 1, Math.round(fc.y) + 1);
+                ctx.fillStyle = fc.color;
+                ctx.fillText(fc.text, Math.round(fc.x), Math.round(fc.y));
             });
 
             ctx.restore();
@@ -1474,6 +1964,7 @@
         }
 
         window.onload = function () {
+            initHorizonBears();
             buildTreeBunkers();
             updateHUD();
             requestAnimationFrame(gameLoop);

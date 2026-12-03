@@ -925,8 +925,8 @@
                 addFloatingCallout(b.x, b.y - 6, '🐶 PEACHES RESCUE! +300', '#fef08a');
                 showToast('🐶 PEACHES RESCUED A POLAR BEAR! +300 PTS');
             } else {
-                addFloatingCallout(b.x, b.y - 6, '🐻 POLAR BEAR SAVED! +250', '#67e8f9');
-                showToast('🐻 POLAR BEAR SAVED! +250 PTS & +10 HP');
+                addFloatingCallout(b.x, b.y - 6, '❄️ POLAR BEAR SAVED! +250', '#67e8f9');
+                showToast('❄️ POLAR BEAR SAVED! +250 PTS & +10 HP');
             }
             updateHUD();
         }
@@ -988,9 +988,9 @@
                 peaches.y = player.y - 4;
                 peaches.woofTimer = 1.0;
                 audio.bark();
-                showToast('🐶 PEACHES JOINED THE FIGHT!');
-            } else {
-                showToast('🐶 PEACHES RESTING AT BASE');
+            } else if (kind === 'polarbear') {
+                spawnPolarBearRescue(80 + Math.random() * (LOGICAL_W - 160), 75);
+                showToast('❄️ POLAR BEAR HEAT-CAGE SPAWNED!');
             }
         }
 

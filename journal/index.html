@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PERSONAL JOURNAL OF MARK-ANTHONY KARAM, M.ED. — DOS v3.30</title>
+  <!-- Load authentic VGA/DOS bitmap typography from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS for responsive layout structure -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* =====================================================================
+       LATE-80s / EARLY-90s VGA / EGA MS-DOS DESIGN TOKENS & RETRO STYLING
+       ===================================================================== */
+    :root {
+      --dos-blue: #0026ff;
+      --dos-blue-deep: #001cd1;
+      --dos-cyan: #66d9ff;
+      --dos-cyan-bright: #80e5ff;
+      --dos-white: #ffffff;
+      --dos-black: #000000;
+      --dos-gray: #aaaaaa;
+      --dos-yellow: #ffff55;
+      --dos-green: #55ff55;
+      --dos-red: #ff5555;
+      --font-vga: 'VT323', 'Courier New', monospace;
+      --font-pixel: 'Press Start 2P', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important; /* Strict 1989 square pixels */
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--dos-blue);
+      color: var(--dos-white);
+      font-family: var(--font-vga);
+      overflow-x: hidden;
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Subtle CRT Scanlines & Phosphor Glow Overlay */
+    .crt-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.22) 50%
+      );
+      background-size: 100% 4px;
+      transition: opacity 0.2s ease;
+    }
+
+    .crt-vignette {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 49;
+      background: radial-gradient(
+        circle at center,
+        transparent 68%,
+        rgba(0, 0, 45, 0.42) 100%
+      );
+      transition: opacity 0.2s ease;
+    }
+
+    .crt-off .crt-overlay,
+    .crt-off .crt-vignette {
+      opacity: 0;
+    }
+
+    /* Subtle phosphor text crisp shadow */
+    .dos-text-shadow {
+      text-shadow: 2px 2px 0px rgba(0, 0, 30, 0.45);
+    }
+
+    /* =====================================================================
+       ICONIC DOOGIE HOWSER TOP BANNER BAR (EXACT REFERENCE MATCH)
+       ===================================================================== */
+    .banner-wrapper {
+      position: relative;
+      width: 100%;
+      padding-top: 22px;
+      padding-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    /* Horizontal double white line spanning full width across the top */
+    .double-white-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 11px;
+      border-top: 3px solid var(--dos-white);
+      border-bottom: 3px solid var(--dos-white);
+      z-index: 1;
+    }
+
+    /* Cyan rectangular box interrupting the double white line with hard black shadow */
+    .cyan-title-box {
+      position: relative;
+      z-index: 2;
+      background-color: var(--dos-cyan);
+      color: var(--dos-white);
+      padding: 8px 22px;
+      font-family: var(--font-pixel);
+      font-size: clamp(0.68rem, 2.1vw, 1.18rem);
+      letter-spacing: 0.06em;
+      line-height: 1.4;
+      text-align: center;
+      text-transform: uppercase;
+      /* Hard black drop-shadow offset down and to the right matching screenshot */
+      box-shadow: 12px 12px 0px var(--dos-black);
+      cursor: pointer;
+      transition: background-color 0.1s steps(1);
+      max-width: 92vw;
+    }
+
+    .cyan-title-box:hover {
+      background-color: var(--dos-cyan-bright);
+    }
+
+    .cyan-title-box:hover .edit-hint-badge {
+      opacity: 1;
+    }
+
+    .edit-hint-badge {
+      position: absolute;
+      right: 4px;
+      bottom: -22px;
+      background: var(--dos-black);
+      color: var(--dos-cyan);
+      font-family: var(--font-vga);
+      font-size: 0.95rem;
+      padding: 0 6px;
+      opacity: 0;
+      transition: opacity 0.15s;
+      pointer-events: none;
+      letter-spacing: 0.04em;
+    }
+
+    /* =====================================================================
+       DATE HEADER & BLINKING DOS UNDERSCORE CURSOR
+       ===================================================================== */
+    .date-line-container {
+      font-family: var(--font-pixel);
+      font-size: clamp(0.75rem, 1.9vw, 1.1rem);
+      letter-spacing: 0.06em;
+      color: var(--dos-white);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .date-editable {
+      background: transparent;
+      border: none;
+      border-bottom: 2px dashed transparent;
+      color: var(--dos-white);
+      font-family: inherit;
+      font-size: inherit;
+      letter-spacing: inherit;
+      text-transform: uppercase;
+      outline: none;
+      padding: 2px 0;
+      width: auto;
+      min-width: 240px;
+      max-width: 100%;
+    }
+
+    .date-editable:hover,
+    .date-editable:focus {
+      border-bottom-color: var(--dos-cyan);
+      background-color: rgba(0, 0, 0, 0.25);
+    }
+
+    @keyframes dosBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .dos-cursor {
+      display: inline-block;
+      width: 14px;
+      height: 4px;
+      background-color: var(--dos-white);
+      vertical-align: baseline;
+      margin-left: 2px;
+      animation: dosBlink 0.95s infinite;
+    }
+
+    /* =====================================================================
+       FULL-SCREEN VGA WRITING CANVAS
+       ===================================================================== */
+    .journal-textarea {
+      width: 100%;
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      color: var(--dos-white);
+      font-family: var(--font-vga);
+      font-size: clamp(1.45rem, 2.7vw, 2.05rem);
+      line-height: 1.42;
+      letter-spacing: 0.04em;
+      caret-color: var(--dos-white);
+      text-shadow: 2px 2px 0px rgba(0, 0, 35, 0.45);
+    }
+
+    .journal-textarea::placeholder {
+      color: rgba(255, 255, 255, 0.42);
+    }
+
+    .journal-textarea.force-uppercase {
+      text-transform: uppercase;
+    }
+
+    /* Custom retro scrollbar for textarea & modals */
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--dos-blue-deep);
+      border-left: 2px solid var(--dos-cyan);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--dos-cyan);
+      border: 2px solid var(--dos-blue-deep);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--dos-white);
+    }
+
+    /* =====================================================================
+       CLASSIC MS-DOS FUNCTION-KEY FOOTER & MODAL DIALOGS
+       ===================================================================== */
+    .dos-footer {
+      background-color: var(--dos-black);
+      border-top: 2px solid var(--dos-cyan);
+      color: var(--dos-white);
+      font-family: var(--font-vga);
+      font-size: 1.15rem;
+      z-index: 30;
+    }
+
+    .fkey-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: background-color 0.08s steps(1), color 0.08s steps(1);
+      user-select: none;
+      border: 1px solid transparent;
+    }
+
+    .fkey-btn:hover,
+    .fkey-btn:active {
+      background-color: var(--dos-cyan);
+      color: var(--dos-black);
+    }
+
+    .fkey-btn:hover .fkey-num,
+    .fkey-btn:active .fkey-num {
+      background-color: var(--dos-black);
+      color: var(--dos-cyan);
+    }
+
+    .fkey-num {
+      background-color: var(--dos-cyan);
+      color: var(--dos-black);
+      padding: 0 5px;
+      font-weight: bold;
+    }
+
+    /* DOS Dialog Box */
+    .dos-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 20, 0.72);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .dos-dialog {
+      background-color: var(--dos-blue);
+      border: 4px double var(--dos-white);
+      box-shadow: 14px 14px 0px var(--dos-black);
+      width: 100%;
+      max-width: 780px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      color: var(--dos-white);
+    }
+
+    .dos-dialog-header {
+      background-color: var(--dos-cyan);
+      color: var(--dos-black);
+      font-family: var(--font-pixel);
+      font-size: 0.78rem;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--dos-white);
+    }
+
+    .dos-btn {
+      background-color: var(--dos-cyan);
+      color: var(--dos-black);
+      font-family: var(--font-vga);
+      font-size: 1.25rem;
+      padding: 4px 14px;
+      border: 2px solid var(--dos-white);
+      box-shadow: 4px 4px 0px var(--dos-black);
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: transform 0.05s;
+    }
+
+    .dos-btn:hover {
+      background-color: var(--dos-white);
+      color: var(--dos-blue);
+    }
+
+    .dos-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px var(--dos-black);
+    }
+
+    .dos-btn-danger {
+      background-color: var(--dos-red);
+      color: var(--dos-white);
+    }
+
+    .dos-btn-danger:hover {
+      background-color: var(--dos-white);
+      color: var(--dos-red);
+    }
+
+    .dos-input {
+      background-color: var(--dos-black);
+      color: var(--dos-cyan);
+      border: 2px solid var(--dos-white);
+      font-family: var(--font-vga);
+      font-size: 1.35rem;
+      padding: 6px 10px;
+      outline: none;
+      width: 100%;
+    }
+
+    .dos-input:focus {
+      border-color: var(--dos-yellow);
+      color: var(--dos-white);
+    }
+
+    /* Toast Notification (e.g. SAVING TO C:\JOURNAL\ENTRY_01.DOC... OK!) */
+    .dos-toast {
+      position: fixed;
+      top: 84px;
+      right: 24px;
+      z-index: 45;
+      background-color: var(--dos-black);
+      border: 2px solid var(--dos-cyan);
+      box-shadow: 8px 8px 0px rgba(0, 0, 0, 0.85);
+      color: var(--dos-green);
+      font-family: var(--font-vga);
+      font-size: 1.3rem;
+      padding: 8px 16px;
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen select-text">
+  <!-- CRT Scanline & Vignette Layers -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
+
+  <!-- Retro DOS Status Toast -->
+  <div id="dosToast" class="dos-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- =====================================================================
+       TOP BANNER BAR (MATCHING REFERENCE SCREENSHOT)
+       ===================================================================== -->
+  <header class="banner-wrapper px-3 sm:px-6">
+    <div class="double-white-line" aria-hidden="true"></div>
+    <div
+      id="bannerTitleBox"
+      class="cyan-title-box"
+      role="button"
+      tabindex="0"
+      title="Click to customize journal owner name"
+      aria-label="Personal Journal Title Banner - Click to customize name"
+    >
+      <span id="bannerTitleText">PERSONAL JOURNAL OF MARK KARAM, M.ED.</span>
+      <span class="edit-hint-badge">[CLICK TO EDIT NAME]</span>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       SUB-HEADER / DOS PROMPT & FILE STATUS LINE
+       ===================================================================== -->
+  <div class="w-full max-w-5xl mx-auto px-4 sm:px-8 pt-2 pb-1 flex flex-wrap items-center justify-between gap-2 text-base sm:text-lg text-[#80e5ff] opacity-90 select-none">
+    <div class="flex items-center gap-2">
+      <span>C:\JOURNAL&gt;</span>
+      <span id="currentFilenameDisplay" class="text-white font-bold">NEW_ENTRY.DOC</span>
+      <span id="dirtyIndicator" class="text-[#ffff55] hidden">[MODIFIED]</span>
+    </div>
+    <div class="flex items-center gap-4 text-sm sm:text-base">
+      <button
+        id="toggleCaseBtn"
+        type="button"
+        class="hover:text-white underline decoration-dotted cursor-pointer"
+        title="Switch between Classic 1989 ALL-CAPS and Mixed Case"
+      >
+        CASE: <span id="caseModeLabel">ALL-CAPS</span>
+      </button>
+      <button
+        id="toggleCrtBtn"
+        type="button"
+        class="hover:text-white underline decoration-dotted cursor-pointer"
+        title="Toggle CRT scanlines"
+      >
+        CRT: <span id="crtModeLabel">ON</span>
+      </button>
+      <span id="wordCountDisplay" class="text-white">0 WORDS</span>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN JOURNAL ENTRY AREA
+       ===================================================================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-4 sm:py-6 flex flex-col">
+    <!-- Date Header Line matching "NOVEMBER 7, 1989... _" -->
+    <div class="date-line-container mb-5 sm:mb-7 dos-text-shadow">
+      <label for="entryDateInput" class="sr-only">Journal Entry Date</label>
+      <input
+        id="entryDateInput"
+        type="text"
+        class="date-editable"
+        value="DECEMBER 7, 2026..."
+        aria-label="Entry Date Header"
+        spellcheck="false"
+      />
+      <span class="dos-cursor" aria-hidden="true"></span>
+      <button
+        id="resetTodayBtn"
+        type="button"
+        class="ml-auto text-xs sm:text-sm font-mono bg-black/40 hover:bg-[#66d9ff] hover:text-black text-[#66d9ff] px-2 py-1 border border-[#66d9ff]/60 cursor-pointer transition-colors"
+        title="Reset header to today's date"
+      >
+        [TODAY]
+      </button>
+    </div>
+
+    <!-- Main Full-Screen Royal Blue Writing Canvas -->
+    <label for="journalEditor" class="sr-only">Journal Entry Text</label>
+    <textarea
+      id="journalEditor"
+      class="journal-textarea force-uppercase"
+      placeholder="BEGIN TYPING YOUR JOURNAL ENTRY HERE..."
+      spellcheck="false"
+      autofocus
+    ></textarea>
+  </main>
+
+  <!-- =====================================================================
+       RETRO MS-DOS FUNCTION-KEY FOOTER BAR
+       ===================================================================== -->
+  <footer class="dos-footer w-full px-2 sm:px-4 py-1.5">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-1 sm:gap-2">
+      <div class="flex flex-wrap items-center gap-1 sm:gap-2">
+        <button id="btnF1" type="button" class="fkey-btn" title="Shortcut: F1">
+          <span class="fkey-num">F1</span><span>NEW ENTRY</span>
+        </button>
+        <button id="btnF2" type="button" class="fkey-btn" title="Shortcut: F2 or Ctrl+S">
+          <span class="fkey-num">F2</span><span>SAVE</span>
+        </button>
+        <button id="btnF3" type="button" class="fkey-btn" title="Shortcut: F3">
+          <span class="fkey-num">F3</span><span>ARCHIVES (<span id="archiveCountBadge">0</span>)</span>
+        </button>
+        <button id="btnF4" type="button" class="fkey-btn" title="Shortcut: F4">
+          <span class="fkey-num">F4</span><span>EXPORT .TXT</span>
+        </button>
+        <button id="btnF5" type="button" class="fkey-btn" title="Shortcut: F5">
+          <span class="fkey-num">F5</span><span>SFX: <span id="sfxStatusLabel">OFF</span></span>
+        </button>
+        <button id="btnF6" type="button" class="fkey-btn" title="Shortcut: F6 — Export all entries as Notion-ready CSV">
+          <span class="fkey-num">F6</span><span>CSV (NOTION)</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnEsc" type="button" class="fkey-btn" title="Shortcut: ESC">
+          <span class="fkey-num">ESC</span><span>DOS MENU / HELP</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODAL 1: DIR C:\JOURNAL ARCHIVES OVERLAY (F3)
+       ===================================================================== -->
+  <div id="archivesModal" class="dos-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="archivesModalTitle">
+    <div class="dos-dialog">
+      <div class="dos-dialog-header">
+        <span id="archivesModalTitle">DIR C:\JOURNAL\*.* /P — SAVED DIARY ARCHIVES</span>
+        <button type="button" class="close-modal-btn bg-black text-[#66d9ff] px-2 py-0.5 cursor-pointer hover:bg-white hover:text-black">
+          [X] ESC
+        </button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-lg border-b border-[#66d9ff]/50 pb-2">
+          <div>
+            <div>Volume in drive C is DOOGIE_HD</div>
+            <div>Directory of C:\JOURNAL</div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="exportNotionCsvBtn" type="button" class="dos-btn text-base py-1 px-3">
+              EXPORT NOTION .CSV
+            </button>
+            <button id="exportAllJsonBtn" type="button" class="dos-btn text-base py-1 px-3">
+              BACKUP ALL (.JSON)
+            </button>
+            <label class="dos-btn text-base py-1 px-3 cursor-pointer inline-block">
+              RESTORE (.JSON)
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Saved Entries List -->
+        <div id="archiveListContainer" class="space-y-2.5"></div>
+
+        <div id="archiveSummaryLine" class="pt-2 border-t border-[#66d9ff]/50 text-[#ffff55] text-lg flex justify-between">
+          <span>0 File(s)</span>
+          <span>640K Conventional Memory Free</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: PERSONALIZE JOURNAL OWNER BANNER NAME
+       ===================================================================== -->
+  <div id="ownerModal" class="dos-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ownerModalTitle">
+    <div class="dos-dialog max-w-xl">
+      <div class="dos-dialog-header">
+        <span id="ownerModalTitle">CONFIG.SYS — PERSONALIZE JOURNAL OWNER</span>
+        <button type="button" class="close-modal-btn bg-black text-[#66d9ff] px-2 py-0.5 cursor-pointer hover:bg-white hover:text-black">
+          [X]
+        </button>
+      </div>
+      <form id="ownerForm" class="p-5 space-y-4">
+        <p class="text-xl text-[#80e5ff]">
+          ENTER THE FULL TITLE FOR YOUR TOP CYAN BANNER BAR:
+        </p>
+        <div>
+          <label for="ownerNameInput" class="block text-base text-[#ffff55] mb-1">BANNER TEXT:</label>
+          <input
+            id="ownerNameInput"
+            type="text"
+            maxlength="48"
+            class="dos-input uppercase"
+            placeholder="PERSONAL JOURNAL OF DOOGIE HOWSER, M.D."
+            required
+          />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button
+            id="resetDefaultOwnerBtn"
+            type="button"
+            class="text-[#66d9ff] underline hover:text-white text-lg cursor-pointer"
+          >
+            [RESTORE DOOGIE HOWSER, M.D.]
+          </button>
+          <div class="flex gap-3">
+            <button type="button" class="close-modal-btn dos-btn dos-btn-danger">CANCEL</button>
+            <button type="submit" class="dos-btn">APPLY &amp; SAVE</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: DOS SYSTEM MENU / SHORTCUTS / CONFIRMATIONS (ESC)
+       ===================================================================== -->
+  <div id="menuModal" class="dos-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="menuModalTitle">
+    <div class="dos-dialog max-w-2xl">
+      <div class="dos-dialog-header">
+        <span id="menuModalTitle">MS-DOS JOURNAL v3.30 — SYSTEM MENU &amp; HELP</span>
+        <button type="button" class="close-modal-btn bg-black text-[#66d9ff] px-2 py-0.5 cursor-pointer hover:bg-white hover:text-black">
+          [X] ESC
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xl overflow-y-auto">
+        <div class="bg-black/40 border border-[#66d9ff] p-3 space-y-1.5">
+          <div class="text-[#ffff55] font-bold">KEYBOARD SHORTCUTS:</div>
+          <div><span class="text-[#66d9ff]">F1</span> ........ Start a fresh blank journal entry</div>
+          <div><span class="text-[#66d9ff]">F2 / Ctrl+S</span> Save current entry to C:\JOURNAL (LocalStorage)</div>
+          <div><span class="text-[#66d9ff]">F3</span> ........ Open DIR C:\JOURNAL Archive Manager</div>
+          <div><span class="text-[#66d9ff]">F4</span> ........ Download current entry as a plain .TXT file</div>
+          <div><span class="text-[#66d9ff]">F5</span> ........ Toggle retro IBM PC Speaker keyclick &amp; save beeps</div>
+          <div><span class="text-[#66d9ff]">F6</span> ........ Export all saved entries to Notion-ready .CSV</div>
+          <div><span class="text-[#66d9ff]">ESC</span> ....... Open or close this DOS System Menu</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button id="menuEditOwnerBtn" type="button" class="dos-btn w-full text-left">
+            &gt; EDIT BANNER NAME
+          </button>
+          <button id="menuExportTxtBtn" type="button" class="dos-btn w-full text-left">
+            &gt; EXPORT CURRENT .TXT
+          </button>
+          <button id="menuExportCsvBtn" type="button" class="dos-btn w-full text-left">
+            &gt; EXPORT NOTION .CSV
+          </button>
+          <button id="menuBackupJsonBtn" type="button" class="dos-btn w-full text-left">
+            &gt; BACKUP ALL (.JSON)
+          </button>
+          <button id="menuNewEntryBtn" type="button" class="dos-btn w-full text-left sm:col-span-2">
+            &gt; CLEAR / NEW ENTRY
+          </button>
+        </div>
+
+        <p class="text-base text-[#80e5ff] pt-2">
+          NOTION IMPORT TIP: Press F6 to download your .CSV, then in Notion click (•••) &rarr; Merge with CSV to import every entry cleanly!
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       CUSTOM DOS CONFIRMATION DIALOG (REPLACES NATIVE confirm())
+       ===================================================================== -->
+  <div id="confirmModal" class="dos-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="dos-dialog max-w-md">
+      <div class="dos-dialog-header">
+        <span id="confirmTitle">DOS SYSTEM PROMPT</span>
+      </div>
+      <div class="p-5 space-y-5">
+        <p id="confirmMessage" class="text-xl text-white leading-snug"></p>
+        <div class="flex justify-end gap-3">
+          <button id="confirmCancelBtn" type="button" class="dos-btn">NO [ESC]</button>
+          <button id="confirmOkBtn" type="button" class="dos-btn dos-btn-danger">YES [ENTER]</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC: STORAGE, WEB AUDIO PC SPEAKER SFX, KEYBOARD & UI
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------------------------------------------------------
+      // 1. CONSTANTS & DEFAULT NOSTALGIC SAMPLE ENTRIES
+      // -------------------------------------------------------------------
+      const STORAGE_KEYS = {
+        ENTRIES: 'doogie_dos_journal_entries_v1',
+        OWNER: 'doogie_dos_journal_owner_v1',
+        SETTINGS: 'doogie_dos_journal_settings_v1',
+        DRAFT: 'doogie_dos_journal_draft_v1'
+      };
+
+      const DEFAULT_OWNER_TITLE = 'PERSONAL JOURNAL OF DOOGIE HOWSER, M.D.';
+
+      const SAMPLE_ENTRIES = [
+        {
+          id: 'sample-1989-11-07',
+          filename: 'NOV07_89.DOC',
+          dateHeader: 'NOVEMBER 7, 1989...',
+          content:
+            'TODAY AT EASTMAN MEDICAL CENTER I LEARNED THAT BEING SIXTEEN AND A LICENSED PHYSICIAN DOES NOT GIVE YOU ALL THE ANSWERS.\n\nVINNIE CLIMBED THROUGH MY BEDROOM WINDOW AT 11:30 PM JUST TO REMIND ME THAT EVEN DOCTORS NEED TO ACT LIKE TEENAGERS ONCE IN A WHILE. SOMETIMES THE BEST MEDICINE IS SIMPLY LISTENING.',
+          updatedAt: '1989-11-07T23:42:00.000Z'
+        },
+        {
+          id: 'sample-1990-02-14',
+          filename: 'FEB14_90.DOC',
+          dateHeader: 'FEBRUARY 14, 1990...',
+          content:
+            'VALENTINE\'S DAY ON THE SURGICAL WARD. DAD TOLD ME THAT HEART SURGERY IS EASY COMPARED TO UNDERSTANDING ROMANCE.\n\nNOTE TO SELF: NEVER TRY TO EXPLAIN BIOLOGICAL ENDORPHINS DURING A FIRST DATE.',
+          updatedAt: '1990-02-14T22:15:00.000Z'
+        }
+      ];
+
+      // -------------------------------------------------------------------
+      // 2. APPLICATION STATE
+      // -------------------------------------------------------------------
+      let state = {
+        entries: [],
+        currentEntryId: null,
+        currentFilename: 'NEW_ENTRY.DOC',
+        ownerTitle: DEFAULT_OWNER_TITLE,
+        sfxEnabled: false,
+        allCapsMode: true,
+        crtEnabled: true,
+        isDirty: false
+      };
+
+      // -------------------------------------------------------------------
+      // 3. DOM ELEMENT REFERENCES
+      // -------------------------------------------------------------------
+      const el = {
+        bannerTitleBox: document.getElementById('bannerTitleBox'),
+        bannerTitleText: document.getElementById('bannerTitleText'),
+        currentFilenameDisplay: document.getElementById('currentFilenameDisplay'),
+        dirtyIndicator: document.getElementById('dirtyIndicator'),
+        wordCountDisplay: document.getElementById('wordCountDisplay'),
+        entryDateInput: document.getElementById('entryDateInput'),
+        resetTodayBtn: document.getElementById('resetTodayBtn'),
+        journalEditor: document.getElementById('journalEditor'),
+        dosToast: document.getElementById('dosToast'),
+        archiveCountBadge: document.getElementById('archiveCountBadge'),
+        sfxStatusLabel: document.getElementById('sfxStatusLabel'),
+        caseModeLabel: document.getElementById('caseModeLabel'),
+        crtModeLabel: document.getElementById('crtModeLabel'),
+        toggleCaseBtn: document.getElementById('toggleCaseBtn'),
+        toggleCrtBtn: document.getElementById('toggleCrtBtn'),
+        // Footer buttons
+        btnF1: document.getElementById('btnF1'),
+        btnF2: document.getElementById('btnF2'),
+        btnF3: document.getElementById('btnF3'),
+        btnF4: document.getElementById('btnF4'),
+        btnF5: document.getElementById('btnF5'),
+        btnF6: document.getElementById('btnF6'),
+        btnEsc: document.getElementById('btnEsc'),
+        // Archives Modal
+        archivesModal: document.getElementById('archivesModal'),
+        archiveListContainer: document.getElementById('archiveListContainer'),
+        archiveSummaryLine: document.getElementById('archiveSummaryLine'),
+        exportNotionCsvBtn: document.getElementById('exportNotionCsvBtn'),
+        exportAllJsonBtn: document.getElementById('exportAllJsonBtn'),
+        importJsonInput: document.getElementById('importJsonInput'),
+        // Owner Modal
+        ownerModal: document.getElementById('ownerModal'),
+        ownerForm: document.getElementById('ownerForm'),
+        ownerNameInput: document.getElementById('ownerNameInput'),
+        resetDefaultOwnerBtn: document.getElementById('resetDefaultOwnerBtn'),
+        // Menu Modal
+        menuModal: document.getElementById('menuModal'),
+        menuEditOwnerBtn: document.getElementById('menuEditOwnerBtn'),
+        menuExportTxtBtn: document.getElementById('menuExportTxtBtn'),
+        menuExportCsvBtn: document.getElementById('menuExportCsvBtn'),
+        menuBackupJsonBtn: document.getElementById('menuBackupJsonBtn'),
+        menuNewEntryBtn: document.getElementById('menuNewEntryBtn'),
+        // Confirm Modal
+        confirmModal: document.getElementById('confirmModal'),
+        confirmMessage: document.getElementById('confirmMessage'),
+        confirmOkBtn: document.getElementById('confirmOkBtn'),
+        confirmCancelBtn: document.getElementById('confirmCancelBtn')
+      };
+
+      // -------------------------------------------------------------------
+      // 4. RETRO IBM PC SPEAKER WEB AUDIO SYNTHESIZER
+      // -------------------------------------------------------------------
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            audioCtx = new AudioCtx();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playDosTone(freq = 800, duration = 0.03, type = 'square', volume = 0.04) {
+        if (!state.sfxEnabled) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(volume, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + duration);
+        } catch (err) {
+          // Ignore audio errors if browser blocks autoplay
+        }
+      }
+
+      function playKeyClick() {
+        // Subtle 1989 IBM Model M / PC speaker key tap
+        playDosTone(320 + Math.random() * 60, 0.016, 'square', 0.022);
+      }
+
+      function playSaveBeep() {
+        // Classic two-tone DOS disk write confirmation beep
+        playDosTone(660, 0.06, 'square', 0.05);
+        setTimeout(() => playDosTone(990, 0.09, 'square', 0.05), 65);
+      }
+
+      function playErrorBeep() {
+        playDosTone(220, 0.14, 'sawtooth', 0.05);
+      }
+
+      // -------------------------------------------------------------------
+      // 5. DATE & FILENAME FORMATTING HELPERS
+      // -------------------------------------------------------------------
+      function getFormattedTodayHeader() {
+        const now = new Date();
+        const months = [
+          'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+          'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+        ];
+        return `${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}...`;
+      }
+
+      function generateDosFilename(dateHeader, indexNum) {
+        // Turn "DECEMBER 7, 2026..." into "DEC07_26.DOC" or "ENTRY_01.DOC"
+        const cleaned = (dateHeader || '').toUpperCase().replace(/[^A-Z0-9\s]/g, '').trim();
+        const parts = cleaned.split(/\s+/);
+        if (parts.length >= 3 && parts[0].length >= 3) {
+          const mon = parts[0].slice(0, 3);
+          const day = parts[1].padStart(2, '0').slice(0, 2);
+          const yr = parts[2].slice(-2).padStart(2, '0');
+          return `${mon}${day}_${yr}.DOC`;
+        }
+        const numStr = String(indexNum).padStart(2, '0');
+        return `ENTRY_${numStr}.DOC`;
+      }
+
+      // -------------------------------------------------------------------
+      // 5B. NOTION CSV DATE PARSER & RFC 4180 SERIALIZER
+      // -------------------------------------------------------------------
+      function parseEntryDateToIso(displayDate, fallbackIso) {
+        // Strip trailing ellipsis and extra punctuation (e.g., "NOVEMBER 7, 1989...")
+        const cleaned = (displayDate || '')
+          .replace(/\.+$/g, '')
+          .replace(/,/g, ' ')
+          .trim()
+          .toUpperCase();
+
+        const monthMap = {
+          JANUARY: '01', JAN: '01',
+          FEBRUARY: '02', FEB: '02',
+          MARCH: '03', MAR: '03',
+          APRIL: '04', APR: '04',
+          MAY: '05',
+          JUNE: '06', JUN: '06',
+          JULY: '07', JUL: '07',
+          AUGUST: '08', AUG: '08',
+          SEPTEMBER: '09', SEP: '09', SEPT: '09',
+          OCTOBER: '10', OCT: '10',
+          NOVEMBER: '11', NOV: '11',
+          DECEMBER: '12', DEC: '12'
+        };
+
+        // Match "MONTH DAY YEAR" (e.g., "NOVEMBER 7 1989")
+        const match = cleaned.match(/^([A-Z]+)\s+(\d{1,2})\s+(\d{4})$/);
+        if (match && monthMap[match[1]]) {
+          const mm = monthMap[match[1]];
+          const dd = match[2].padStart(2, '0');
+          const yyyy = match[3];
+          return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // Check if already ISO YYYY-MM-DD
+        const isoMatch = cleaned.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (isoMatch) {
+          return cleaned;
+        }
+
+        // Attempt native Date parse as secondary fallback
+        const parsedTimestamp = Date.parse(cleaned);
+        if (!Number.isNaN(parsedTimestamp)) {
+          const d = new Date(parsedTimestamp);
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          return `${yyyy}-${mm}-${dd}`;
+        }
+
+        // Fallback to updatedAt date prefix or raw display string
+        if (fallbackIso && /^\d{4}-\d{2}-\d{2}/.test(fallbackIso)) {
+          return fallbackIso.slice(0, 10);
+        }
+        return cleaned || '';
+      }
+
+      function escapeCsvField(value) {
+        const str = value === null || value === undefined ? '' : String(value);
+        // RFC 4180: escape internal double-quotes by doubling them and wrap in quotes
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+
+      function countWordsInString(text) {
+        const trimmed = (text || '').trim();
+        return trimmed ? trimmed.split(/\s+/).length : 0;
+      }
+
+      // -------------------------------------------------------------------
+      // 6. TOAST & CUSTOM CONFIRMATION DIALOG
+      // -------------------------------------------------------------------
+      let toastTimeout = null;
+      function showToast(message, isError = false) {
+        clearTimeout(toastTimeout);
+        el.dosToast.textContent = message;
+        el.dosToast.style.color = isError ? '#ff5555' : '#55ff55';
+        el.dosToast.style.borderColor = isError ? '#ff5555' : '#66d9ff';
+        el.dosToast.classList.remove('hidden');
+        toastTimeout = setTimeout(() => {
+          el.dosToast.classList.add('hidden');
+        }, 3200);
+      }
+
+      function showDosConfirm(message) {
+        return new Promise((resolve) => {
+          el.confirmMessage.textContent = message;
+          el.confirmModal.classList.remove('hidden');
+          el.confirmOkBtn.focus();
+
+          const cleanup = (result) => {
+            el.confirmModal.classList.add('hidden');
+            el.confirmOkBtn.removeEventListener('click', onOk);
+            el.confirmCancelBtn.removeEventListener('click', onCancel);
+            document.removeEventListener('keydown', onKey);
+            resolve(result);
+          };
+
+          const onOk = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+          const onKey = (e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              cleanup(false);
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              cleanup(true);
+            }
+          };
+
+          el.confirmOkBtn.addEventListener('click', onOk);
+          el.confirmCancelBtn.addEventListener('click', onCancel);
+          document.addEventListener('keydown', onKey);
+        });
+      }
+
+      // -------------------------------------------------------------------
+      // 7. LOCALSTORAGE PERSISTENCE
+      // -------------------------------------------------------------------
+      function loadFromStorage() {
+        try {
+          const savedOwner = localStorage.getItem(STORAGE_KEYS.OWNER);
+          if (savedOwner && savedOwner.trim()) {
+            state.ownerTitle = savedOwner.trim().toUpperCase();
+          }
+
+          const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+          if (typeof savedSettings.sfxEnabled === 'boolean') state.sfxEnabled = savedSettings.sfxEnabled;
+          if (typeof savedSettings.allCapsMode === 'boolean') state.allCapsMode = savedSettings.allCapsMode;
+          if (typeof savedSettings.crtEnabled === 'boolean') state.crtEnabled = savedSettings.crtEnabled;
+
+          const rawEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES);
+          if (rawEntries === null) {
+            // First-time boot: seed with nostalgic 1989/1990 sample entries
+            state.entries = [...SAMPLE_ENTRIES];
+            localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+          } else {
+            state.entries = JSON.parse(rawEntries) || [];
+          }
+        } catch (err) {
+          console.error('Error reading from localStorage:', err);
+          state.entries = [...SAMPLE_ENTRIES];
+        }
+      }
+
+      function persistEntries() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+          updateArchiveBadge();
+        } catch (err) {
+          showToast('DISK WRITE ERROR: LOCALSTORAGE FULL!', true);
+        }
+      }
+
+      function persistSettings() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEYS.SETTINGS,
+            JSON.stringify({
+              sfxEnabled: state.sfxEnabled,
+              allCapsMode: state.allCapsMode,
+              crtEnabled: state.crtEnabled
+            })
+          );
+        } catch (err) {
+          // Ignore storage quota errors on small settings
+        }
+      }
+
+      function saveAutoDraft() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEYS.DRAFT,
+            JSON.stringify({
+              currentEntryId: state.currentEntryId,
+              currentFilename: state.currentFilename,
+              dateHeader: el.entryDateInput.value,
+              content: el.journalEditor.value
+            })
+          );
+        } catch (err) {
+          // Ignore draft storage errors
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 8. UI RENDERING & STATE UPDATES
+      // -------------------------------------------------------------------
+      function updateWordCount() {
+        const text = el.journalEditor.value.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        el.wordCountDisplay.textContent = `${words} WORD${words === 1 ? '' : 'S'}`;
+      }
+
+      function setDirty(dirty) {
+        state.isDirty = dirty;
+        if (dirty) {
+          el.dirtyIndicator.classList.remove('hidden');
+        } else {
+          el.dirtyIndicator.classList.add('hidden');
+        }
+      }
+
+      function updateArchiveBadge() {
+        el.archiveCountBadge.textContent = state.entries.length;
+      }
+
+      function applyVisualSettings() {
+        el.bannerTitleText.textContent = state.ownerTitle;
+        el.sfxStatusLabel.textContent = state.sfxEnabled ? 'ON' : 'OFF';
+        el.caseModeLabel.textContent = state.allCapsMode ? 'ALL-CAPS' : 'MIXED';
+        el.crtModeLabel.textContent = state.crtEnabled ? 'ON' : 'OFF';
+
+        if (state.allCapsMode) {
+          el.journalEditor.classList.add('force-uppercase');
+        } else {
+          el.journalEditor.classList.remove('force-uppercase');
+        }
+
+        if (state.crtEnabled) {
+          document.body.classList.remove('crt-off');
+        } else {
+          document.body.classList.add('crt-off');
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 9. CORE JOURNAL ACTIONS (NEW, SAVE, LOAD, DELETE, EXPORT)
+      // -------------------------------------------------------------------
+      async function createNewEntry(skipConfirm = false) {
+        if (!skipConfirm && state.isDirty && el.journalEditor.value.trim().length > 0) {
+          const ok = await showDosConfirm('UNSAVED CHANGES IN CURRENT BUFFER. DISCARD AND START NEW ENTRY?');
+          if (!ok) return;
+        }
+
+        state.currentEntryId = null;
+        const nextNum = state.entries.length + 1;
+        state.currentFilename = `ENTRY_${String(nextNum).padStart(2, '0')}.DOC`;
+        el.currentFilenameDisplay.textContent = state.currentFilename;
+        el.entryDateInput.value = getFormattedTodayHeader();
+        el.journalEditor.value = '';
+        setDirty(false);
+        updateWordCount();
+        saveAutoDraft();
+        playDosTone(520, 0.05);
+        showToast(`READY: C:\\JOURNAL\\${state.currentFilename}`);
+        el.journalEditor.focus();
+      }
+
+      function saveCurrentEntry() {
+        const rawText = el.journalEditor.value;
+        const dateHeader = el.entryDateInput.value.trim() || getFormattedTodayHeader();
+
+        if (!rawText.trim()) {
+          playErrorBeep();
+          showToast('ERROR: CANNOT SAVE EMPTY JOURNAL BUFFER!', true);
+          el.journalEditor.focus();
+          return;
+        }
+
+        const storedContent = state.allCapsMode ? rawText.toUpperCase() : rawText;
+        const nowIso = new Date().toISOString();
+
+        if (state.currentEntryId) {
+          // Update existing entry
+          const idx = state.entries.findIndex((item) => item.id === state.currentEntryId);
+          if (idx !== -1) {
+            state.entries[idx].dateHeader = dateHeader.toUpperCase();
+            state.entries[idx].content = storedContent;
+            state.entries[idx].updatedAt = nowIso;
+            state.currentFilename = state.entries[idx].filename;
+          }
+        } else {
+          // Create new saved entry
+          const newId = 'entry-' + Date.now();
+          let candidateName = generateDosFilename(dateHeader, state.entries.length + 1);
+          // Ensure unique filename in directory
+          if (state.entries.some((e) => e.filename === candidateName)) {
+            candidateName = `ENTRY_${String(state.entries.length + 1).padStart(2, '0')}.DOC`;
+          }
+          const newEntry = {
+            id: newId,
+            filename: candidateName,
+            dateHeader: dateHeader.toUpperCase(),
+            content: storedContent,
+            updatedAt: nowIso
+          };
+          state.entries.unshift(newEntry);
+          state.currentEntryId = newId;
+          state.currentFilename = candidateName;
+        }
+
+        el.currentFilenameDisplay.textContent = state.currentFilename;
+        persistEntries();
+        setDirty(false);
+        saveAutoDraft();
+        playSaveBeep();
+        showToast(`SAVING TO C:\\JOURNAL\\${state.currentFilename}... OK!`);
+      }
+
+      async function loadEntryIntoEditor(entryId) {
+        const entry = state.entries.find((e) => e.id === entryId);
+        if (!entry) return;
+
+        if (state.isDirty && el.journalEditor.value.trim().length > 0 && state.currentEntryId !== entryId) {
+          const ok = await showDosConfirm('UNSAVED CHANGES IN CURRENT ENTRY. LOAD SELECTED ARCHIVE ANYWAY?');
+          if (!ok) return;
+        }
+
+        state.currentEntryId = entry.id;
+        state.currentFilename = entry.filename;
+        el.currentFilenameDisplay.textContent = entry.filename;
+        el.entryDateInput.value = entry.dateHeader;
+        el.journalEditor.value = entry.content;
+        setDirty(false);
+        updateWordCount();
+        saveAutoDraft();
+        closeAllModals();
+        playDosTone(740, 0.05);
+        showToast(`LOADED C:\\JOURNAL\\${entry.filename}`);
+        el.journalEditor.focus();
+      }
+
+      async function deleteEntryById(entryId) {
+        const entry = state.entries.find((e) => e.id === entryId);
+        if (!entry) return;
+
+        const ok = await showDosConfirm(`DELETE C:\\JOURNAL\\${entry.filename} PERMANENTLY?`);
+        if (!ok) return;
+
+        state.entries = state.entries.filter((e) => e.id !== entryId);
+        persistEntries();
+
+        if (state.currentEntryId === entryId) {
+          state.currentEntryId = null;
+          state.currentFilename = 'NEW_ENTRY.DOC';
+          el.currentFilenameDisplay.textContent = state.currentFilename;
+          setDirty(true);
+        }
+
+        renderArchivesList();
+        playDosTone(300, 0.08);
+        showToast(`DELETED ${entry.filename}`);
+      }
+
+      function exportCurrentEntryAsTxt() {
+        const dateHeader = el.entryDateInput.value.trim() || getFormattedTodayHeader();
+        const bodyText = state.allCapsMode
+          ? el.journalEditor.value.toUpperCase()
+          : el.journalEditor.value;
+
+        if (!bodyText.trim()) {
+          playErrorBeep();
+          showToast('NOTHING TO EXPORT: ENTRY IS EMPTY!', true);
+          return;
+        }
+
+        const formattedExport = [
+          '====================================================================',
+          `  ${state.ownerTitle}`,
+          '====================================================================',
+          '',
+          dateHeader.toUpperCase(),
+          '',
+          bodyText,
+          '',
+          '--------------------------------------------------------------------',
+          `SAVED VIA MS-DOS JOURNAL v3.30 | FILE: ${state.currentFilename}`
+        ].join('\n');
+
+        const blob = new Blob([formattedExport], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = state.currentFilename.replace(/\.DOC$/i, '.txt').toLowerCase();
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        playSaveBeep();
+        showToast(`EXPORTED ${link.download.toUpperCase()} TO DISK!`);
+      }
+
+      function exportAllArchivesAsJson() {
+        const payload = {
+          app: 'Doogie Howser M.D. Retro DOS Journal',
+          exportedAt: new Date().toISOString(),
+          ownerTitle: state.ownerTitle,
+          entries: state.entries
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `journal_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        playSaveBeep();
+        showToast('FULL JOURNAL BACKUP (.JSON) DOWNLOADED!');
+      }
+
+      function exportAllArchivesAsNotionCsv() {
+        // Combine saved archives with any unsaved buffer text if not yet saved
+        const exportList = [...state.entries];
+        const currentRaw = el.journalEditor.value;
+        const currentHeader = (el.entryDateInput.value.trim() || getFormattedTodayHeader()).toUpperCase();
+
+        if (currentRaw.trim()) {
+          const formattedBody = state.allCapsMode ? currentRaw.toUpperCase() : currentRaw;
+          if (state.currentEntryId) {
+            const existingIdx = exportList.findIndex((e) => e.id === state.currentEntryId);
+            if (existingIdx !== -1 && state.isDirty) {
+              exportList[existingIdx] = {
+                ...exportList[existingIdx],
+                dateHeader: currentHeader,
+                content: formattedBody,
+                updatedAt: new Date().toISOString()
+              };
+            }
+          } else {
+            exportList.unshift({
+              id: 'unsaved-draft',
+              filename: state.currentFilename,
+              dateHeader: currentHeader,
+              content: formattedBody,
+              updatedAt: new Date().toISOString()
+            });
+          }
+        }
+
+        if (exportList.length === 0) {
+          playErrorBeep();
+          showToast('ARCHIVE EMPTY: WRITE OR SAVE AN ENTRY BEFORE CSV EXPORT!', true);
+          return;
+        }
+
+        // Notion-optimized column headers
+        const headers = [
+          'Title',
+          'Date',
+          'Display Date',
+          'Entry',
+          'Word Count',
+          'Last Updated'
+        ];
+
+        const csvRows = [headers.map(escapeCsvField).join(',')];
+
+        exportList.forEach((entry) => {
+          const cleanDisplayDate = (entry.dateHeader || '').replace(/\.+$/g, '').trim();
+          const title = cleanDisplayDate
+            ? `Journal Entry - ${cleanDisplayDate}`
+            : `Journal Entry - ${entry.filename}`;
+          const isoDate = parseEntryDateToIso(entry.dateHeader, entry.updatedAt);
+          const wordCount = countWordsInString(entry.content);
+          const lastUpdated = entry.updatedAt || new Date().toISOString();
+
+          const row = [
+            title,
+            isoDate,
+            entry.dateHeader || '',
+            entry.content || '',
+            wordCount,
+            lastUpdated
+          ];
+          csvRows.push(row.map(escapeCsvField).join(','));
+        });
+
+        // Prepend UTF-8 BOM (\uFEFF) so Notion, Excel & Numbers read all characters cleanly
+        const csvString = '\uFEFF' + csvRows.join('\r\n');
+        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        const downloadFilename = `doogie-journal-notion-${dateStamp}.csv`;
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = downloadFilename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+
+        playSaveBeep();
+        showToast(
+          `EXPORTED ${exportList.length} ${exportList.length === 1 ? 'ENTRY' : 'ENTRIES'} TO ${downloadFilename.toUpperCase()} FOR NOTION`
+        );
+      }
+
+      function handleImportJson(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const importedList = Array.isArray(parsed) ? parsed : parsed.entries;
+            if (!Array.isArray(importedList)) {
+              throw new Error('Invalid backup structure');
+            }
+
+            let addedCount = 0;
+            importedList.forEach((item) => {
+              if (item && typeof item.content === 'string') {
+                const exists = state.entries.some((existing) => existing.id === item.id);
+                if (!exists) {
+                  state.entries.push({
+                    id: item.id || 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    filename: item.filename || `IMP_${state.entries.length + 1}.DOC`,
+                    dateHeader: (item.dateHeader || getFormattedTodayHeader()).toUpperCase(),
+                    content: item.content,
+                    updatedAt: item.updatedAt || new Date().toISOString()
+                  });
+                  addedCount++;
+                }
+              }
+            });
+
+            persistEntries();
+            renderArchivesList();
+            playSaveBeep();
+            showToast(`RESTORED ${addedCount} ARCHIVE FILE(S)!`);
+          } catch (err) {
+            playErrorBeep();
+            showToast('ERROR: CORRUPTED OR INVALID .JSON BACKUP!', true);
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // -------------------------------------------------------------------
+      // 10. MODAL RENDERING & NAVIGATION
+      // -------------------------------------------------------------------
+      function closeAllModals() {
+        el.archivesModal.classList.add('hidden');
+        el.ownerModal.classList.add('hidden');
+        el.menuModal.classList.add('hidden');
+      }
+
+      function isAnyModalOpen() {
+        return (
+          !el.archivesModal.classList.contains('hidden') ||
+          !el.ownerModal.classList.contains('hidden') ||
+          !el.menuModal.classList.contains('hidden') ||
+          !el.confirmModal.classList.contains('hidden')
+        );
+      }
+
+      function renderArchivesList() {
+        el.archiveListContainer.innerHTML = '';
+
+        if (state.entries.length === 0) {
+          el.archiveListContainer.innerHTML = `
+            <div class="p-4 border border-dashed border-[#66d9ff] text-center text-xl text-[#80e5ff]">
+              NO SAVED FILES IN C:\\JOURNAL. PRESS [F2] WHILE WRITING TO SAVE AN ENTRY.
+            </div>
+          `;
+          el.archiveSummaryLine.firstElementChild.textContent = '0 File(s)   0 bytes';
+          return;
+        }
+
+        let totalBytes = 0;
+
+        state.entries.forEach((entry) => {
+          const byteSize = new Blob([entry.content]).size;
+          totalBytes += byteSize;
+          const isCurrent = entry.id === state.currentEntryId;
+          const snippet = entry.content.replace(/\s+/g, ' ').trim().slice(0, 95);
+
+          const row = document.createElement('div');
+          row.className = `p-3 border-2 ${
+            isCurrent ? 'border-[#ffff55] bg-black/50' : 'border-[#66d9ff]/60 bg-black/25'
+          } flex flex-col sm:flex-row sm:items-center justify-between gap-3`;
+
+          row.innerHTML = `
+            <div class="space-y-0.5 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 text-xl">
+                <span class="text-[#ffff55] font-bold">${escapeHtml(entry.filename)}</span>
+                <span class="text-[#66d9ff]">| ${escapeHtml(entry.dateHeader)}</span>
+                <span class="text-sm text-white/75">(${byteSize} BYTES)</span>
+                ${isCurrent ? '<span class="bg-[#ffff55] text-black text-xs px-1.5 font-bold">ACTIVE</span>' : ''}
+              </div>
+              <p class="text-lg text-white/90 truncate">${escapeHtml(snippet)}${entry.content.length > 95 ? '...' : ''}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-action="load" data-id="${escapeHtml(entry.id)}" class="dos-btn text-base py-1 px-3">
+                OPEN
+              </button>
+              <button type="button" data-action="delete" data-id="${escapeHtml(entry.id)}" class="dos-btn dos-btn-danger text-base py-1 px-2.5">
+                DEL
+              </button>
+            </div>
+          `;
+
+          el.archiveListContainer.appendChild(row);
+        });
+
+        el.archiveSummaryLine.firstElementChild.textContent = `${state.entries.length} File(s)   ${totalBytes.toLocaleString()} bytes`;
+      }
+
+      function openArchivesModal() {
+        closeAllModals();
+        renderArchivesList();
+        el.archivesModal.classList.remove('hidden');
+        playDosTone(620, 0.04);
+      }
+
+      function openOwnerModal() {
+        closeAllModals();
+        el.ownerNameInput.value = state.ownerTitle;
+        el.ownerModal.classList.remove('hidden');
+        el.ownerNameInput.focus();
+        el.ownerNameInput.select();
+        playDosTone(620, 0.04);
+      }
+
+      function openMenuModal() {
+        closeAllModals();
+        el.menuModal.classList.remove('hidden');
+        playDosTone(620, 0.04);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // -------------------------------------------------------------------
+      // 11. EVENT LISTENERS & KEYBOARD SHORTCUTS
+      // -------------------------------------------------------------------
+      function bindEvents() {
+        // Editor typing & keyclick audio
+        el.journalEditor.addEventListener('input', () => {
+          setDirty(true);
+          updateWordCount();
+          saveAutoDraft();
+        });
+
+        el.journalEditor.addEventListener('keydown', (e) => {
+          if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+            playKeyClick();
+          } else if (e.key === 'Enter' || e.key === 'Backspace') {
+            playKeyClick();
+          }
+        });
+
+        el.entryDateInput.addEventListener('input', () => {
+          setDirty(true);
+          saveAutoDraft();
+        });
+
+        el.resetTodayBtn.addEventListener('click', () => {
+          el.entryDateInput.value = getFormattedTodayHeader();
+          setDirty(true);
+          saveAutoDraft();
+          playDosTone(650, 0.04);
+          showToast('DATE HEADER SET TO TODAY');
+        });
+
+        // Top Cyan Banner click -> Personalize Name
+        el.bannerTitleBox.addEventListener('click', openOwnerModal);
+        el.bannerTitleBox.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openOwnerModal();
+          }
+        });
+
+        // Owner Form Submit
+        el.ownerForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newTitle = el.ownerNameInput.value.trim().toUpperCase();
+          if (!newTitle) return;
+          state.ownerTitle = newTitle;
+          localStorage.setItem(STORAGE_KEYS.OWNER, state.ownerTitle);
+          applyVisualSettings();
+          closeAllModals();
+          playSaveBeep();
+          showToast('CONFIG.SYS UPDATED: BANNER SAVED!');
+        });
+
+        el.resetDefaultOwnerBtn.addEventListener('click', () => {
+          el.ownerNameInput.value = DEFAULT_OWNER_TITLE;
+        });
+
+        // Sub-header Toggles (ALL-CAPS vs Mixed Case, CRT Scanlines)
+        el.toggleCaseBtn.addEventListener('click', () => {
+          state.allCapsMode = !state.allCapsMode;
+          persistSettings();
+          applyVisualSettings();
+          playDosTone(580, 0.04);
+        });
+
+        el.toggleCrtBtn.addEventListener('click', () => {
+          state.crtEnabled = !state.crtEnabled;
+          persistSettings();
+          applyVisualSettings();
+          playDosTone(580, 0.04);
+        });
+
+        // Function-Key Footer Buttons
+        el.btnF1.addEventListener('click', () => createNewEntry(false));
+        el.btnF2.addEventListener('click', saveCurrentEntry);
+        el.btnF3.addEventListener('click', openArchivesModal);
+        el.btnF4.addEventListener('click', exportCurrentEntryAsTxt);
+        el.btnF5.addEventListener('click', () => {
+          state.sfxEnabled = !state.sfxEnabled;
+          persistSettings();
+          applyVisualSettings();
+          if (state.sfxEnabled) {
+            playSaveBeep();
+            showToast('PC SPEAKER SOUND EFFECTS: ON');
+          } else {
+            showToast('PC SPEAKER SOUND EFFECTS: OFF');
+          }
+        });
+        el.btnF6.addEventListener('click', exportAllArchivesAsNotionCsv);
+        el.btnEsc.addEventListener('click', openMenuModal);
+
+        // Archive List Delegated Clicks (Open / Delete)
+        el.archiveListContainer.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+          const id = btn.getAttribute('data-id');
+          if (action === 'load') {
+            loadEntryIntoEditor(id);
+          } else if (action === 'delete') {
+            deleteEntryById(id);
+          }
+        });
+
+        el.exportNotionCsvBtn.addEventListener('click', exportAllArchivesAsNotionCsv);
+        el.exportAllJsonBtn.addEventListener('click', exportAllArchivesAsJson);
+        el.importJsonInput.addEventListener('change', handleImportJson);
+
+        // DOS System Menu Actions
+        el.menuEditOwnerBtn.addEventListener('click', openOwnerModal);
+        el.menuExportTxtBtn.addEventListener('click', () => {
+          closeAllModals();
+          exportCurrentEntryAsTxt();
+        });
+        el.menuExportCsvBtn.addEventListener('click', () => {
+          closeAllModals();
+          exportAllArchivesAsNotionCsv();
+        });
+        el.menuBackupJsonBtn.addEventListener('click', () => {
+          closeAllModals();
+          exportAllArchivesAsJson();
+        });
+        el.menuNewEntryBtn.addEventListener('click', () => {
+          closeAllModals();
+          createNewEntry(false);
+        });
+
+        // Close Modal Buttons & Backdrop Clicks
+        document.querySelectorAll('.close-modal-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            closeAllModals();
+            el.journalEditor.focus();
+          });
+        });
+
+        [el.archivesModal, el.ownerModal, el.menuModal].forEach((backdrop) => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) {
+              closeAllModals();
+              el.journalEditor.focus();
+            }
+          });
+        });
+
+        // Global Hardware Function Key Shortcuts (F1 - F5, Ctrl+S, Escape)
+        document.addEventListener('keydown', (e) => {
+          // Ctrl+S / Cmd+S -> Save
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            saveCurrentEntry();
+            return;
+          }
+
+          if (e.key === 'F1') {
+            e.preventDefault();
+            closeAllModals();
+            createNewEntry(false);
+          } else if (e.key === 'F2') {
+            e.preventDefault();
+            closeAllModals();
+            saveCurrentEntry();
+          } else if (e.key === 'F3') {
+            e.preventDefault();
+            openArchivesModal();
+          } else if (e.key === 'F4') {
+            e.preventDefault();
+            exportCurrentEntryAsTxt();
+          } else if (e.key === 'F5') {
+            e.preventDefault();
+            el.btnF5.click();
+          } else if (e.key === 'F6') {
+            e.preventDefault();
+            exportAllArchivesAsNotionCsv();
+          } else if (e.key === 'Escape') {
+            // Confirm dialog handles its own Escape
+            if (!el.confirmModal.classList.contains('hidden')) return;
+            e.preventDefault();
+            if (isAnyModalOpen()) {
+              closeAllModals();
+              el.journalEditor.focus();
+            } else {
+              openMenuModal();
+            }
+          }
+        });
+      }
+
+      // -------------------------------------------------------------------
+      // 12. INITIALIZE BOOT SEQUENCE
+      // -------------------------------------------------------------------
+      function initApp() {
+        loadFromStorage();
+        applyVisualSettings();
+        updateArchiveBadge();
+
+        // Set today's date header by default on fresh boot
+        el.entryDateInput.value = getFormattedTodayHeader();
+        const nextNum = state.entries.length + 1;
+        state.currentFilename = `ENTRY_${String(nextNum).padStart(2, '0')}.DOC`;
+        el.currentFilenameDisplay.textContent = state.currentFilename;
+
+        // Restore un-saved draft if user accidentally refreshed mid-thought
+        try {
+          const rawDraft = localStorage.getItem(STORAGE_KEYS.DRAFT);
+          if (rawDraft) {
+            const draft = JSON.parse(rawDraft);
+            if (draft && draft.content && draft.content.trim().length > 0) {
+              state.currentEntryId = draft.currentEntryId || null;
+              state.currentFilename = draft.currentFilename || state.currentFilename;
+              el.currentFilenameDisplay.textContent = state.currentFilename;
+              el.entryDateInput.value = draft.dateHeader || getFormattedTodayHeader();
+              el.journalEditor.value = draft.content;
+              setDirty(!state.currentEntryId);
+            }
+          }
+        } catch (err) {
+          // Ignore draft restore error
+        }
+
+        updateWordCount();
+        bindEvents();
+        el.journalEditor.focus();
+      }
+
+      window.addEventListener('DOMContentLoaded', initApp);
+    })();
+  </script>
+</body>
+</html>

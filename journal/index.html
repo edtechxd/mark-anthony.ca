@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PERSONAL JOURNAL OF MARK-ANTHONY KARAM, M.ED. — DOS v3.30</title>
+  <title>PERSONAL JOURNAL OF MARK KARAM, M.ED. — DOS v3.30</title>
   <!-- Load authentic VGA/DOS bitmap typography from Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -394,6 +394,10 @@
       pointer-events: none;
       transition: opacity 0.15s ease;
     }
+
+    .dos-toast.interactive {
+      pointer-events: auto;
+    }
   </style>
 </head>
 <body class="flex flex-col min-h-screen select-text">
@@ -431,7 +435,15 @@
       <span id="currentFilenameDisplay" class="text-white font-bold">NEW_ENTRY.DOC</span>
       <span id="dirtyIndicator" class="text-[#ffff55] hidden">[MODIFIED]</span>
     </div>
-    <div class="flex items-center gap-4 text-sm sm:text-base">
+    <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-sm sm:text-base">
+      <button
+        id="quickNewEntryBtn"
+        type="button"
+        class="bg-[#66d9ff] text-black font-bold px-2 py-0.5 border border-white hover:bg-white hover:text-[#0026ff] cursor-pointer transition-colors"
+        title="Start a fresh journal entry (F1)"
+      >
+        [+ NEW ENTRY]
+      </button>
       <button
         id="toggleCaseBtn"
         type="button"
@@ -536,7 +548,7 @@
       <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 text-lg border-b border-[#66d9ff]/50 pb-2">
           <div>
-            <div>Volume in drive C is MARK_HD</div>
+            <div>Volume in drive C is KARAM_HD</div>
             <div>Directory of C:\JOURNAL</div>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -684,10 +696,10 @@
       // 1. CONSTANTS & DEFAULT NOSTALGIC SAMPLE ENTRIES
       // -------------------------------------------------------------------
       const STORAGE_KEYS = {
-        ENTRIES: 'doogie_dos_journal_entries_v1',
-        OWNER: 'doogie_dos_journal_owner_v1',
-        SETTINGS: 'doogie_dos_journal_settings_v1',
-        DRAFT: 'doogie_dos_journal_draft_v1'
+        ENTRIES: 'mark_karam_dos_journal_entries_v1',
+        OWNER: 'mark_karam_dos_journal_owner_v1',
+        SETTINGS: 'mark_karam_dos_journal_settings_v1',
+        DRAFT: 'mark_karam_dos_journal_draft_v1'
       };
 
       const DEFAULT_OWNER_TITLE = 'PERSONAL JOURNAL OF MARK KARAM, M.ED.';
@@ -698,7 +710,7 @@
           filename: 'NOV07_89.DOC',
           dateHeader: 'NOVEMBER 7, 1989...',
           content:
-            'TODAY AT EASTMAN MEDICAL CENTER I LEARNED THAT BEING SIXTEEN AND A LICENSED PHYSICIAN DOES NOT GIVE YOU ALL THE ANSWERS.\n\nVINNIE CLIMBED THROUGH MY BEDROOM WINDOW AT 11:30 PM JUST TO REMIND ME THAT EVEN DOCTORS NEED TO ACT LIKE TEENAGERS ONCE IN A WHILE. SOMETIMES THE BEST MEDICINE IS SIMPLY LISTENING.',
+            'TODAY IN THE CLASSROOM I REALIZED THAT GREAT TEACHING IS NEVER JUST ABOUT HAVING ALL THE ANSWERS ON THE CHALKBOARD.\n\nSOMETIMES THE BEST LESSON HAPPENS WHEN YOU PAUSE, LISTEN TO YOUR STUDENTS, AND LET CURIOSITY LEAD THE WAY.',
           updatedAt: '1989-11-07T23:42:00.000Z'
         },
         {
@@ -706,7 +718,7 @@
           filename: 'FEB14_90.DOC',
           dateHeader: 'FEBRUARY 14, 1990...',
           content:
-            'VALENTINE\'S DAY ON THE SURGICAL WARD. DAD TOLD ME THAT HEART SURGERY IS EASY COMPARED TO UNDERSTANDING ROMANCE.\n\nNOTE TO SELF: NEVER TRY TO EXPLAIN BIOLOGICAL ENDORPHINS DURING A FIRST DATE.',
+            'WRAPPING UP LATE-NIGHT LESSON PLANS ON THE PC. IT IS AMAZING HOW MUCH CLARITY COMES FROM PUTTING THOUGHTS INTO WORDS AT THE END OF A BUSY DAY.\n\nNOTE TO SELF: KEEP LEARNING, KEEP REFLECTING, AND SAVE EVERY ENTRY TO DISK.',
           updatedAt: '1990-02-14T22:15:00.000Z'
         }
       ];
@@ -742,6 +754,7 @@
         sfxStatusLabel: document.getElementById('sfxStatusLabel'),
         caseModeLabel: document.getElementById('caseModeLabel'),
         crtModeLabel: document.getElementById('crtModeLabel'),
+        quickNewEntryBtn: document.getElementById('quickNewEntryBtn'),
         toggleCaseBtn: document.getElementById('toggleCaseBtn'),
         toggleCrtBtn: document.getElementById('toggleCrtBtn'),
         // Footer buttons
@@ -752,26 +765,23 @@
         btnF5: document.getElementById('btnF5'),
         btnF6: document.getElementById('btnF6'),
         btnEsc: document.getElementById('btnEsc'),
-        // Archives Modal
+        // Modals
         archivesModal: document.getElementById('archivesModal'),
         archiveListContainer: document.getElementById('archiveListContainer'),
         archiveSummaryLine: document.getElementById('archiveSummaryLine'),
         exportNotionCsvBtn: document.getElementById('exportNotionCsvBtn'),
         exportAllJsonBtn: document.getElementById('exportAllJsonBtn'),
         importJsonInput: document.getElementById('importJsonInput'),
-        // Owner Modal
         ownerModal: document.getElementById('ownerModal'),
         ownerForm: document.getElementById('ownerForm'),
         ownerNameInput: document.getElementById('ownerNameInput'),
         resetDefaultOwnerBtn: document.getElementById('resetDefaultOwnerBtn'),
-        // Menu Modal
         menuModal: document.getElementById('menuModal'),
         menuEditOwnerBtn: document.getElementById('menuEditOwnerBtn'),
         menuExportTxtBtn: document.getElementById('menuExportTxtBtn'),
         menuExportCsvBtn: document.getElementById('menuExportCsvBtn'),
         menuBackupJsonBtn: document.getElementById('menuBackupJsonBtn'),
         menuNewEntryBtn: document.getElementById('menuNewEntryBtn'),
-        // Confirm Modal
         confirmModal: document.getElementById('confirmModal'),
         confirmMessage: document.getElementById('confirmMessage'),
         confirmOkBtn: document.getElementById('confirmOkBtn'),
@@ -779,15 +789,45 @@
       };
 
       // -------------------------------------------------------------------
-      // 4. RETRO IBM PC SPEAKER WEB AUDIO SYNTHESIZER
+      // 4. DATE FORMATTING HELPERS
+      // -------------------------------------------------------------------
+      const MONTH_NAMES = [
+        'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+        'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+      ];
+
+      function formatDoogieDate(dateObj = new Date()) {
+        const month = MONTH_NAMES[dateObj.getMonth()];
+        const day = dateObj.getDate();
+        const year = dateObj.getFullYear();
+        return `${month} ${day}, ${year}...`;
+      }
+
+      function generateDosFilename(dateObj = new Date()) {
+        const monthShort = MONTH_NAMES[dateObj.getMonth()].slice(0, 3);
+        const dayStr = String(dateObj.getDate()).padStart(2, '0');
+        const yearShort = String(dateObj.getFullYear()).slice(-2);
+        const base = `${monthShort}${dayStr}_${yearShort}`;
+        let candidate = `${base}.DOC`;
+        let counter = 2;
+        while (state.entries.some((e) => e.filename === candidate && e.id !== state.currentEntryId)) {
+          const numStr = String(counter);
+          candidate = `${base.slice(0, 8 - numStr.length)}${numStr}.DOC`;
+          counter++;
+        }
+        return candidate;
+      }
+
+      // -------------------------------------------------------------------
+      // 5. RETRO IBM PC SPEAKER SOUND EFFECTS (WEB AUDIO API)
       // -------------------------------------------------------------------
       let audioCtx = null;
 
       function getAudioContext() {
         if (!audioCtx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            audioCtx = new AudioCtx();
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
           }
         }
         if (audioCtx && audioCtx.state === 'suspended') {
@@ -796,7 +836,7 @@
         return audioCtx;
       }
 
-      function playDosTone(freq = 800, duration = 0.03, type = 'square', volume = 0.04) {
+      function playDosTone(freq = 800, duration = 0.025, type = 'square', volume = 0.03) {
         if (!state.sfxEnabled) return;
         try {
           const ctx = getAudioContext();
@@ -812,13 +852,12 @@
           osc.start();
           osc.stop(ctx.currentTime + duration);
         } catch (err) {
-          // Ignore audio errors if browser blocks autoplay
+          // Ignore audio context restrictions if blocked
         }
       }
 
       function playKeyClick() {
-        // Subtle 1989 IBM Model M / PC speaker key tap
-        playDosTone(320 + Math.random() * 60, 0.016, 'square', 0.022);
+        playDosTone(720 + Math.random() * 140, 0.015, 'square', 0.02);
       }
 
       function playSaveBeep() {
@@ -832,120 +871,46 @@
       }
 
       // -------------------------------------------------------------------
-      // 5. DATE & FILENAME FORMATTING HELPERS
-      // -------------------------------------------------------------------
-      function getFormattedTodayHeader() {
-        const now = new Date();
-        const months = [
-          'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
-          'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
-        ];
-        return `${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}...`;
-      }
-
-      function generateDosFilename(dateHeader, indexNum) {
-        // Turn "DECEMBER 7, 2026..." into "DEC07_26.DOC" or "ENTRY_01.DOC"
-        const cleaned = (dateHeader || '').toUpperCase().replace(/[^A-Z0-9\s]/g, '').trim();
-        const parts = cleaned.split(/\s+/);
-        if (parts.length >= 3 && parts[0].length >= 3) {
-          const mon = parts[0].slice(0, 3);
-          const day = parts[1].padStart(2, '0').slice(0, 2);
-          const yr = parts[2].slice(-2).padStart(2, '0');
-          return `${mon}${day}_${yr}.DOC`;
-        }
-        const numStr = String(indexNum).padStart(2, '0');
-        return `ENTRY_${numStr}.DOC`;
-      }
-
-      // -------------------------------------------------------------------
-      // 5B. NOTION CSV DATE PARSER & RFC 4180 SERIALIZER
-      // -------------------------------------------------------------------
-      function parseEntryDateToIso(displayDate, fallbackIso) {
-        // Strip trailing ellipsis and extra punctuation (e.g., "NOVEMBER 7, 1989...")
-        const cleaned = (displayDate || '')
-          .replace(/\.+$/g, '')
-          .replace(/,/g, ' ')
-          .trim()
-          .toUpperCase();
-
-        const monthMap = {
-          JANUARY: '01', JAN: '01',
-          FEBRUARY: '02', FEB: '02',
-          MARCH: '03', MAR: '03',
-          APRIL: '04', APR: '04',
-          MAY: '05',
-          JUNE: '06', JUN: '06',
-          JULY: '07', JUL: '07',
-          AUGUST: '08', AUG: '08',
-          SEPTEMBER: '09', SEP: '09', SEPT: '09',
-          OCTOBER: '10', OCT: '10',
-          NOVEMBER: '11', NOV: '11',
-          DECEMBER: '12', DEC: '12'
-        };
-
-        // Match "MONTH DAY YEAR" (e.g., "NOVEMBER 7 1989")
-        const match = cleaned.match(/^([A-Z]+)\s+(\d{1,2})\s+(\d{4})$/);
-        if (match && monthMap[match[1]]) {
-          const mm = monthMap[match[1]];
-          const dd = match[2].padStart(2, '0');
-          const yyyy = match[3];
-          return `${yyyy}-${mm}-${dd}`;
-        }
-
-        // Check if already ISO YYYY-MM-DD
-        const isoMatch = cleaned.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        if (isoMatch) {
-          return cleaned;
-        }
-
-        // Attempt native Date parse as secondary fallback
-        const parsedTimestamp = Date.parse(cleaned);
-        if (!Number.isNaN(parsedTimestamp)) {
-          const d = new Date(parsedTimestamp);
-          const yyyy = d.getFullYear();
-          const mm = String(d.getMonth() + 1).padStart(2, '0');
-          const dd = String(d.getDate()).padStart(2, '0');
-          return `${yyyy}-${mm}-${dd}`;
-        }
-
-        // Fallback to updatedAt date prefix or raw display string
-        if (fallbackIso && /^\d{4}-\d{2}-\d{2}/.test(fallbackIso)) {
-          return fallbackIso.slice(0, 10);
-        }
-        return cleaned || '';
-      }
-
-      function escapeCsvField(value) {
-        const str = value === null || value === undefined ? '' : String(value);
-        // RFC 4180: escape internal double-quotes by doubling them and wrap in quotes
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-
-      function countWordsInString(text) {
-        const trimmed = (text || '').trim();
-        return trimmed ? trimmed.split(/\s+/).length : 0;
-      }
-
-      // -------------------------------------------------------------------
       // 6. TOAST & CUSTOM CONFIRMATION DIALOG
       // -------------------------------------------------------------------
       let toastTimeout = null;
-      function showToast(message, isError = false) {
+      function showToast(message, isError = false, actionButton = null) {
         clearTimeout(toastTimeout);
-        el.dosToast.textContent = message;
+        el.dosToast.innerHTML = '';
         el.dosToast.style.color = isError ? '#ff5555' : '#55ff55';
         el.dosToast.style.borderColor = isError ? '#ff5555' : '#66d9ff';
+
+        const msgSpan = document.createElement('span');
+        msgSpan.textContent = message;
+        el.dosToast.appendChild(msgSpan);
+
+        if (actionButton && actionButton.label && typeof actionButton.onClick === 'function') {
+          el.dosToast.classList.add('interactive');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = actionButton.label;
+          btn.className =
+            'ml-3 bg-[#66d9ff] text-black font-bold px-2 py-0.5 border border-white hover:bg-white hover:text-[#0026ff] cursor-pointer';
+          btn.addEventListener('click', () => {
+            el.dosToast.classList.add('hidden');
+            actionButton.onClick();
+          });
+          el.dosToast.appendChild(btn);
+        } else {
+          el.dosToast.classList.remove('interactive');
+        }
+
         el.dosToast.classList.remove('hidden');
         toastTimeout = setTimeout(() => {
           el.dosToast.classList.add('hidden');
-        }, 3200);
+          el.dosToast.classList.remove('interactive');
+        }, actionButton ? 6000 : 3200);
       }
 
       function showDosConfirm(message) {
         return new Promise((resolve) => {
           el.confirmMessage.textContent = message;
           el.confirmModal.classList.remove('hidden');
-          el.confirmOkBtn.focus();
 
           const cleanup = (result) => {
             el.confirmModal.classList.add('hidden');
@@ -958,29 +923,30 @@
           const onOk = () => cleanup(true);
           const onCancel = () => cleanup(false);
           const onKey = (e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              cleanup(false);
-            } else if (e.key === 'Enter') {
+            if (e.key === 'Enter') {
               e.preventDefault();
               cleanup(true);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              cleanup(false);
             }
           };
 
           el.confirmOkBtn.addEventListener('click', onOk);
           el.confirmCancelBtn.addEventListener('click', onCancel);
           document.addEventListener('keydown', onKey);
+          el.confirmOkBtn.focus();
         });
       }
 
       // -------------------------------------------------------------------
-      // 7. LOCALSTORAGE PERSISTENCE
+      // 7. LOCALSTORAGE PERSISTENCE & AUTO-DRAFT RECOVERY
       // -------------------------------------------------------------------
       function loadFromStorage() {
         try {
           const savedOwner = localStorage.getItem(STORAGE_KEYS.OWNER);
           if (savedOwner && savedOwner.trim()) {
-            state.ownerTitle = savedOwner.trim().toUpperCase();
+            state.ownerTitle = savedOwner.trim();
           }
 
           const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
@@ -989,15 +955,15 @@
           if (typeof savedSettings.crtEnabled === 'boolean') state.crtEnabled = savedSettings.crtEnabled;
 
           const rawEntries = localStorage.getItem(STORAGE_KEYS.ENTRIES);
-          if (rawEntries === null) {
-            // First-time boot: seed with nostalgic 1989/1990 sample entries
-            state.entries = [...SAMPLE_ENTRIES];
-            localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
+          if (rawEntries !== null) {
+            const parsed = JSON.parse(rawEntries);
+            state.entries = Array.isArray(parsed) ? parsed : [];
           } else {
-            state.entries = JSON.parse(rawEntries) || [];
+            state.entries = [...SAMPLE_ENTRIES];
+            persistEntries();
           }
         } catch (err) {
-          console.error('Error reading from localStorage:', err);
+          console.error('Error loading journal from storage:', err);
           state.entries = [...SAMPLE_ENTRIES];
         }
       }
@@ -1007,7 +973,8 @@
           localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(state.entries));
           updateArchiveBadge();
         } catch (err) {
-          showToast('DISK WRITE ERROR: LOCALSTORAGE FULL!', true);
+          playErrorBeep();
+          showToast('DISK WRITE ERROR: STORAGE QUOTA EXCEEDED!', true);
         }
       }
 
@@ -1026,13 +993,21 @@
         }
       }
 
+      function persistOwnerTitle() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.OWNER, state.ownerTitle);
+        } catch (err) {
+          // Ignore storage quota errors
+        }
+      }
+
       function saveAutoDraft() {
         try {
           localStorage.setItem(
             STORAGE_KEYS.DRAFT,
             JSON.stringify({
-              currentEntryId: state.currentEntryId,
-              currentFilename: state.currentFilename,
+              entryId: state.currentEntryId,
+              filename: state.currentFilename,
               dateHeader: el.entryDateInput.value,
               content: el.journalEditor.value
             })
@@ -1042,15 +1017,32 @@
         }
       }
 
-      // -------------------------------------------------------------------
-      // 8. UI RENDERING & STATE UPDATES
-      // -------------------------------------------------------------------
-      function updateWordCount() {
-        const text = el.journalEditor.value.trim();
-        const words = text ? text.split(/\s+/).length : 0;
-        el.wordCountDisplay.textContent = `${words} WORD${words === 1 ? '' : 'S'}`;
+      function loadAutoDraftOrFresh() {
+        try {
+          const rawDraft = localStorage.getItem(STORAGE_KEYS.DRAFT);
+          if (rawDraft) {
+            const draft = JSON.parse(rawDraft);
+            if (draft && (draft.content || draft.entryId)) {
+              state.currentEntryId = draft.entryId || null;
+              state.currentFilename = draft.filename || 'NEW_ENTRY.DOC';
+              el.entryDateInput.value = draft.dateHeader || formatDoogieDate();
+              el.journalEditor.value = draft.content || '';
+              el.currentFilenameDisplay.textContent = state.currentFilename;
+              updateWordCount();
+              return;
+            }
+          }
+        } catch (err) {
+          // Fall through to clean entry
+        }
+        el.entryDateInput.value = formatDoogieDate();
+        el.journalEditor.value = '';
+        updateWordCount();
       }
 
+      // -------------------------------------------------------------------
+      // 8. UI STATE SYNCHRONIZATION
+      // -------------------------------------------------------------------
       function setDirty(dirty) {
         state.isDirty = dirty;
         if (dirty) {
@@ -1058,6 +1050,12 @@
         } else {
           el.dirtyIndicator.classList.add('hidden');
         }
+      }
+
+      function updateWordCount() {
+        const text = el.journalEditor.value.trim();
+        const words = text ? text.split(/\s+/).length : 0;
+        el.wordCountDisplay.textContent = `${words} ${words === 1 ? 'WORD' : 'WORDS'}`;
       }
 
       function updateArchiveBadge() {
@@ -1088,65 +1086,65 @@
       // -------------------------------------------------------------------
       async function createNewEntry(skipConfirm = false) {
         if (!skipConfirm && state.isDirty && el.journalEditor.value.trim().length > 0) {
-          const ok = await showDosConfirm('UNSAVED CHANGES IN CURRENT BUFFER. DISCARD AND START NEW ENTRY?');
+          const ok = await showDosConfirm(
+            'CURRENT ENTRY HAS UNSAVED CHANGES. DISCARD AND START NEW ENTRY?'
+          );
           if (!ok) return;
         }
 
         state.currentEntryId = null;
-        const nextNum = state.entries.length + 1;
-        state.currentFilename = `ENTRY_${String(nextNum).padStart(2, '0')}.DOC`;
+        state.currentFilename = 'NEW_ENTRY.DOC';
         el.currentFilenameDisplay.textContent = state.currentFilename;
-        el.entryDateInput.value = getFormattedTodayHeader();
+        el.entryDateInput.value = formatDoogieDate();
         el.journalEditor.value = '';
         setDirty(false);
         updateWordCount();
         saveAutoDraft();
-        playDosTone(520, 0.05);
-        showToast(`READY: C:\\JOURNAL\\${state.currentFilename}`);
+        playDosTone(520, 0.04);
+        showToast('NEW JOURNAL BUFFER READY.');
         el.journalEditor.focus();
       }
 
       function saveCurrentEntry() {
-        const rawText = el.journalEditor.value;
-        const dateHeader = el.entryDateInput.value.trim() || getFormattedTodayHeader();
+        const rawContent = el.journalEditor.value;
+        const formattedContent = state.allCapsMode ? rawContent.toUpperCase() : rawContent;
+        const dateHeader = el.entryDateInput.value.trim() || formatDoogieDate();
 
-        if (!rawText.trim()) {
+        if (!formattedContent.trim()) {
           playErrorBeep();
-          showToast('ERROR: CANNOT SAVE EMPTY JOURNAL BUFFER!', true);
+          showToast('CANNOT SAVE EMPTY JOURNAL ENTRY!', true);
           el.journalEditor.focus();
           return;
         }
 
-        const storedContent = state.allCapsMode ? rawText.toUpperCase() : rawText;
         const nowIso = new Date().toISOString();
 
         if (state.currentEntryId) {
-          // Update existing entry
-          const idx = state.entries.findIndex((item) => item.id === state.currentEntryId);
+          const idx = state.entries.findIndex((e) => e.id === state.currentEntryId);
           if (idx !== -1) {
-            state.entries[idx].dateHeader = dateHeader.toUpperCase();
-            state.entries[idx].content = storedContent;
-            state.entries[idx].updatedAt = nowIso;
-            state.currentFilename = state.entries[idx].filename;
+            state.entries[idx] = {
+              ...state.entries[idx],
+              dateHeader,
+              content: formattedContent,
+              updatedAt: nowIso
+            };
+          } else {
+            state.currentEntryId = null;
           }
-        } else {
-          // Create new saved entry
+        }
+
+        if (!state.currentEntryId) {
           const newId = 'entry-' + Date.now();
-          let candidateName = generateDosFilename(dateHeader, state.entries.length + 1);
-          // Ensure unique filename in directory
-          if (state.entries.some((e) => e.filename === candidateName)) {
-            candidateName = `ENTRY_${String(state.entries.length + 1).padStart(2, '0')}.DOC`;
-          }
-          const newEntry = {
-            id: newId,
-            filename: candidateName,
-            dateHeader: dateHeader.toUpperCase(),
-            content: storedContent,
-            updatedAt: nowIso
-          };
-          state.entries.unshift(newEntry);
+          const newFilename = generateDosFilename(new Date());
           state.currentEntryId = newId;
-          state.currentFilename = candidateName;
+          state.currentFilename = newFilename;
+          state.entries.unshift({
+            id: newId,
+            filename: newFilename,
+            dateHeader,
+            content: formattedContent,
+            updatedAt: nowIso
+          });
         }
 
         el.currentFilenameDisplay.textContent = state.currentFilename;
@@ -1154,37 +1152,48 @@
         setDirty(false);
         saveAutoDraft();
         playSaveBeep();
-        showToast(`SAVING TO C:\\JOURNAL\\${state.currentFilename}... OK!`);
+        showToast(
+          `SAVED C:\\JOURNAL\\${state.currentFilename} — OK!`,
+          false,
+          {
+            label: '[+ NEW ENTRY]',
+            onClick: () => createNewEntry(true)
+          }
+        );
       }
 
       async function loadEntryIntoEditor(entryId) {
-        const entry = state.entries.find((e) => e.id === entryId);
-        if (!entry) return;
+        const target = state.entries.find((e) => e.id === entryId);
+        if (!target) return;
 
-        if (state.isDirty && el.journalEditor.value.trim().length > 0 && state.currentEntryId !== entryId) {
-          const ok = await showDosConfirm('UNSAVED CHANGES IN CURRENT ENTRY. LOAD SELECTED ARCHIVE ANYWAY?');
+        if (state.isDirty && el.journalEditor.value.trim().length > 0) {
+          const ok = await showDosConfirm(
+            `DISCARD UNSAVED CHANGES AND LOAD ${target.filename}?`
+          );
           if (!ok) return;
         }
 
-        state.currentEntryId = entry.id;
-        state.currentFilename = entry.filename;
-        el.currentFilenameDisplay.textContent = entry.filename;
-        el.entryDateInput.value = entry.dateHeader;
-        el.journalEditor.value = entry.content;
+        state.currentEntryId = target.id;
+        state.currentFilename = target.filename;
+        el.currentFilenameDisplay.textContent = target.filename;
+        el.entryDateInput.value = target.dateHeader;
+        el.journalEditor.value = target.content;
         setDirty(false);
         updateWordCount();
         saveAutoDraft();
         closeAllModals();
-        playDosTone(740, 0.05);
-        showToast(`LOADED C:\\JOURNAL\\${entry.filename}`);
+        playDosTone(780, 0.04);
+        showToast(`LOADED C:\\JOURNAL\\${target.filename}`);
         el.journalEditor.focus();
       }
 
       async function deleteEntryById(entryId) {
-        const entry = state.entries.find((e) => e.id === entryId);
-        if (!entry) return;
+        const target = state.entries.find((e) => e.id === entryId);
+        if (!target) return;
 
-        const ok = await showDosConfirm(`DELETE C:\\JOURNAL\\${entry.filename} PERMANENTLY?`);
+        const ok = await showDosConfirm(
+          `PERMANENTLY DELETE C:\\JOURNAL\\${target.filename}?`
+        );
         if (!ok) return;
 
         state.entries = state.entries.filter((e) => e.id !== entryId);
@@ -1198,156 +1207,142 @@
         }
 
         renderArchivesList();
-        playDosTone(300, 0.08);
-        showToast(`DELETED ${entry.filename}`);
+        playDosTone(320, 0.06);
+        showToast(`DELETED ${target.filename}`);
+      }
+
+      function triggerFileDownload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
       }
 
       function exportCurrentEntryAsTxt() {
-        const dateHeader = el.entryDateInput.value.trim() || getFormattedTodayHeader();
-        const bodyText = state.allCapsMode
+        const dateHeader = el.entryDateInput.value.trim() || formatDoogieDate();
+        const body = state.allCapsMode
           ? el.journalEditor.value.toUpperCase()
           : el.journalEditor.value;
 
-        if (!bodyText.trim()) {
+        if (!body.trim()) {
           playErrorBeep();
-          showToast('NOTHING TO EXPORT: ENTRY IS EMPTY!', true);
+          showToast('NOTHING TO EXPORT — ENTRY IS BLANK!', true);
           return;
         }
 
-        const formattedExport = [
-          '====================================================================',
-          `  ${state.ownerTitle}`,
-          '====================================================================',
-          '',
-          dateHeader.toUpperCase(),
-          '',
-          bodyText,
-          '',
-          '--------------------------------------------------------------------',
-          `SAVED VIA MS-DOS JOURNAL v3.30 | FILE: ${state.currentFilename}`
-        ].join('\n');
-
-        const blob = new Blob([formattedExport], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = state.currentFilename.replace(/\.DOC$/i, '.txt').toLowerCase();
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
+        const divider = '='.repeat(state.ownerTitle.length);
+        const txtOutput = `${state.ownerTitle}\n${divider}\n\n${dateHeader}\n\n${body}\n`;
+        const downloadName = state.currentFilename.replace(/\.DOC$/i, '.TXT');
+        triggerFileDownload(downloadName, txtOutput, 'text/plain;charset=utf-8');
         playSaveBeep();
-        showToast(`EXPORTED ${link.download.toUpperCase()} TO DISK!`);
+        showToast(`EXPORTED ${downloadName} TO DISK!`);
       }
 
-      function exportAllArchivesAsJson() {
-        const payload = {
-          app: 'Doogie Howser M.D. Retro DOS Journal',
-          exportedAt: new Date().toISOString(),
-          ownerTitle: state.ownerTitle,
-          entries: state.entries
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `journal_backup_${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+      function parseDoogieDateToIso(dateHeader, fallbackIso) {
+        try {
+          const cleaned = String(dateHeader || '').replace(/\.+$/, '').trim();
+          const parsed = new Date(cleaned);
+          if (!Number.isNaN(parsed.getTime())) {
+            const yyyy = parsed.getFullYear();
+            const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+            const dd = String(parsed.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+          }
+        } catch (err) {
+          // Fall back to updatedAt
+        }
+        if (fallbackIso) {
+          return String(fallbackIso).slice(0, 10);
+        }
+        return new Date().toISOString().slice(0, 10);
+      }
 
-        playSaveBeep();
-        showToast('FULL JOURNAL BACKUP (.JSON) DOWNLOADED!');
+      function escapeCsvCell(value) {
+        const str = value == null ? '' : String(value);
+        return `"${str.replace(/"/g, '""')}"`;
       }
 
       function exportAllArchivesAsNotionCsv() {
-        // Combine saved archives with any unsaved buffer text if not yet saved
         const exportList = [...state.entries];
-        const currentRaw = el.journalEditor.value;
-        const currentHeader = (el.entryDateInput.value.trim() || getFormattedTodayHeader()).toUpperCase();
+        const activeBody = state.allCapsMode
+          ? el.journalEditor.value.toUpperCase()
+          : el.journalEditor.value;
 
-        if (currentRaw.trim()) {
-          const formattedBody = state.allCapsMode ? currentRaw.toUpperCase() : currentRaw;
-          if (state.currentEntryId) {
-            const existingIdx = exportList.findIndex((e) => e.id === state.currentEntryId);
-            if (existingIdx !== -1 && state.isDirty) {
-              exportList[existingIdx] = {
-                ...exportList[existingIdx],
-                dateHeader: currentHeader,
-                content: formattedBody,
-                updatedAt: new Date().toISOString()
-              };
-            }
+        if (activeBody.trim() && (!state.currentEntryId || state.isDirty)) {
+          const activeHeader = el.entryDateInput.value.trim() || formatDoogieDate();
+          const existingIdx = state.currentEntryId
+            ? exportList.findIndex((e) => e.id === state.currentEntryId)
+            : -1;
+          const activeRecord = {
+            id: state.currentEntryId || 'unsaved-active',
+            filename: state.currentFilename,
+            dateHeader: activeHeader,
+            content: activeBody,
+            updatedAt: new Date().toISOString()
+          };
+          if (existingIdx !== -1) {
+            exportList[existingIdx] = activeRecord;
           } else {
-            exportList.unshift({
-              id: 'unsaved-draft',
-              filename: state.currentFilename,
-              dateHeader: currentHeader,
-              content: formattedBody,
-              updatedAt: new Date().toISOString()
-            });
+            exportList.unshift(activeRecord);
           }
         }
 
         if (exportList.length === 0) {
           playErrorBeep();
-          showToast('ARCHIVE EMPTY: WRITE OR SAVE AN ENTRY BEFORE CSV EXPORT!', true);
+          showToast('NO JOURNAL ENTRIES AVAILABLE FOR CSV EXPORT!', true);
           return;
         }
 
-        // Notion-optimized column headers
-        const headers = [
-          'Title',
-          'Date',
-          'Display Date',
-          'Entry',
-          'Word Count',
-          'Last Updated'
-        ];
-
-        const csvRows = [headers.map(escapeCsvField).join(',')];
+        const headers = ['Title', 'Date', 'Display Date', 'Entry', 'Word Count', 'Last Updated'];
+        const rows = [headers.map(escapeCsvCell).join(',')];
 
         exportList.forEach((entry) => {
-          const cleanDisplayDate = (entry.dateHeader || '').replace(/\.+$/g, '').trim();
-          const title = cleanDisplayDate
-            ? `Journal Entry - ${cleanDisplayDate}`
-            : `Journal Entry - ${entry.filename}`;
-          const isoDate = parseEntryDateToIso(entry.dateHeader, entry.updatedAt);
-          const wordCount = countWordsInString(entry.content);
-          const lastUpdated = entry.updatedAt || new Date().toISOString();
+          const displayDate = (entry.dateHeader || '').replace(/\.+$/, '').trim();
+          const isoDate = parseDoogieDateToIso(entry.dateHeader, entry.updatedAt);
+          const cleanContent = (entry.content || '').trim();
+          const wordCount = cleanContent ? cleanContent.split(/\s+/).length : 0;
+          const title = displayDate || entry.filename.replace(/\.DOC$/i, '');
 
-          const row = [
-            title,
-            isoDate,
-            entry.dateHeader || '',
-            entry.content || '',
-            wordCount,
-            lastUpdated
-          ];
-          csvRows.push(row.map(escapeCsvField).join(','));
+          rows.push(
+            [
+              escapeCsvCell(title),
+              escapeCsvCell(isoDate),
+              escapeCsvCell(entry.dateHeader || ''),
+              escapeCsvCell(cleanContent),
+              escapeCsvCell(wordCount),
+              escapeCsvCell(entry.updatedAt || '')
+            ].join(',')
+          );
         });
 
-        // Prepend UTF-8 BOM (\uFEFF) so Notion, Excel & Numbers read all characters cleanly
-        const csvString = '\uFEFF' + csvRows.join('\r\n');
-        const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const dateStamp = new Date().toISOString().slice(0, 10);
-        const downloadFilename = `doogie-journal-notion-${dateStamp}.csv`;
-
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = downloadFilename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-
+        // Prepend UTF-8 BOM (\uFEFF) so Notion & Excel preserve smart quotes and punctuation cleanly
+        const csvContent = '\uFEFF' + rows.join('\r\n');
+        const stamp = new Date().toISOString().slice(0, 10);
+        const filename = `mark-karam-journal-notion-${stamp}.csv`;
+        triggerFileDownload(filename, csvContent, 'text/csv;charset=utf-8');
         playSaveBeep();
-        showToast(
-          `EXPORTED ${exportList.length} ${exportList.length === 1 ? 'ENTRY' : 'ENTRIES'} TO ${downloadFilename.toUpperCase()} FOR NOTION`
+        showToast(`EXPORTED ${exportList.length} ENTR${exportList.length === 1 ? 'Y' : 'IES'} TO ${filename}`);
+      }
+
+      function exportAllArchivesAsJson() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          ownerTitle: state.ownerTitle,
+          entries: state.entries
+        };
+        const stamp = new Date().toISOString().slice(0, 10);
+        triggerFileDownload(
+          `mark-karam-journal-backup-${stamp}.json`,
+          JSON.stringify(payload, null, 2),
+          'application/json'
         );
+        playSaveBeep();
+        showToast(`BACKED UP ${state.entries.length} ARCHIVED ENTRIES!`);
       }
 
       function handleImportJson(event) {
@@ -1358,20 +1353,20 @@
         reader.onload = (e) => {
           try {
             const parsed = JSON.parse(e.target.result);
-            const importedList = Array.isArray(parsed) ? parsed : parsed.entries;
-            if (!Array.isArray(importedList)) {
-              throw new Error('Invalid backup structure');
+            const importedEntries = Array.isArray(parsed) ? parsed : parsed.entries;
+            if (!Array.isArray(importedEntries)) {
+              throw new Error('Invalid archive structure');
             }
 
             let addedCount = 0;
-            importedList.forEach((item) => {
-              if (item && typeof item.content === 'string') {
+            importedEntries.forEach((item) => {
+              if (item && typeof item.content === 'string' && item.dateHeader) {
                 const exists = state.entries.some((existing) => existing.id === item.id);
                 if (!exists) {
                   state.entries.push({
                     id: item.id || 'imp-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-                    filename: item.filename || `IMP_${state.entries.length + 1}.DOC`,
-                    dateHeader: (item.dateHeader || getFormattedTodayHeader()).toUpperCase(),
+                    filename: item.filename || generateDosFilename(),
+                    dateHeader: item.dateHeader,
                     content: item.content,
                     updatedAt: item.updatedAt || new Date().toISOString()
                   });
@@ -1380,13 +1375,19 @@
               }
             });
 
+            if (parsed.ownerTitle && typeof parsed.ownerTitle === 'string') {
+              state.ownerTitle = parsed.ownerTitle.trim();
+              persistOwnerTitle();
+              applyVisualSettings();
+            }
+
             persistEntries();
             renderArchivesList();
             playSaveBeep();
-            showToast(`RESTORED ${addedCount} ARCHIVE FILE(S)!`);
+            showToast(`RESTORED ${addedCount} NEW ENTRY(S) INTO C:\\JOURNAL!`);
           } catch (err) {
             playErrorBeep();
-            showToast('ERROR: CORRUPTED OR INVALID .JSON BACKUP!', true);
+            showToast('INVALID BACKUP .JSON FILE!', true);
           } finally {
             event.target.value = '';
           }
@@ -1403,103 +1404,98 @@
         el.menuModal.classList.add('hidden');
       }
 
-      function isAnyModalOpen() {
-        return (
-          !el.archivesModal.classList.contains('hidden') ||
-          !el.ownerModal.classList.contains('hidden') ||
-          !el.menuModal.classList.contains('hidden') ||
-          !el.confirmModal.classList.contains('hidden')
-        );
-      }
-
-      function renderArchivesList() {
-        el.archiveListContainer.innerHTML = '';
-
-        if (state.entries.length === 0) {
-          el.archiveListContainer.innerHTML = `
-            <div class="p-4 border border-dashed border-[#66d9ff] text-center text-xl text-[#80e5ff]">
-              NO SAVED FILES IN C:\\JOURNAL. PRESS [F2] WHILE WRITING TO SAVE AN ENTRY.
-            </div>
-          `;
-          el.archiveSummaryLine.firstElementChild.textContent = '0 File(s)   0 bytes';
-          return;
-        }
-
-        let totalBytes = 0;
-
-        state.entries.forEach((entry) => {
-          const byteSize = new Blob([entry.content]).size;
-          totalBytes += byteSize;
-          const isCurrent = entry.id === state.currentEntryId;
-          const snippet = entry.content.replace(/\s+/g, ' ').trim().slice(0, 95);
-
-          const row = document.createElement('div');
-          row.className = `p-3 border-2 ${
-            isCurrent ? 'border-[#ffff55] bg-black/50' : 'border-[#66d9ff]/60 bg-black/25'
-          } flex flex-col sm:flex-row sm:items-center justify-between gap-3`;
-
-          row.innerHTML = `
-            <div class="space-y-0.5 min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2 text-xl">
-                <span class="text-[#ffff55] font-bold">${escapeHtml(entry.filename)}</span>
-                <span class="text-[#66d9ff]">| ${escapeHtml(entry.dateHeader)}</span>
-                <span class="text-sm text-white/75">(${byteSize} BYTES)</span>
-                ${isCurrent ? '<span class="bg-[#ffff55] text-black text-xs px-1.5 font-bold">ACTIVE</span>' : ''}
-              </div>
-              <p class="text-lg text-white/90 truncate">${escapeHtml(snippet)}${entry.content.length > 95 ? '...' : ''}</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button type="button" data-action="load" data-id="${escapeHtml(entry.id)}" class="dos-btn text-base py-1 px-3">
-                OPEN
-              </button>
-              <button type="button" data-action="delete" data-id="${escapeHtml(entry.id)}" class="dos-btn dos-btn-danger text-base py-1 px-2.5">
-                DEL
-              </button>
-            </div>
-          `;
-
-          el.archiveListContainer.appendChild(row);
-        });
-
-        el.archiveSummaryLine.firstElementChild.textContent = `${state.entries.length} File(s)   ${totalBytes.toLocaleString()} bytes`;
-      }
-
       function openArchivesModal() {
         closeAllModals();
         renderArchivesList();
         el.archivesModal.classList.remove('hidden');
-        playDosTone(620, 0.04);
+        playDosTone(640, 0.03);
       }
 
       function openOwnerModal() {
         closeAllModals();
         el.ownerNameInput.value = state.ownerTitle;
         el.ownerModal.classList.remove('hidden');
-        el.ownerNameInput.focus();
-        el.ownerNameInput.select();
-        playDosTone(620, 0.04);
+        setTimeout(() => {
+          el.ownerNameInput.focus();
+          el.ownerNameInput.select();
+        }, 20);
       }
 
       function openMenuModal() {
         closeAllModals();
         el.menuModal.classList.remove('hidden');
-        playDosTone(620, 0.04);
+        playDosTone(640, 0.03);
+      }
+
+      function renderArchivesList() {
+        el.archiveListContainer.innerHTML = '';
+        let totalBytes = 0;
+
+        if (state.entries.length === 0) {
+          el.archiveListContainer.innerHTML = `
+            <div class="p-4 border border-dashed border-[#66d9ff] text-center text-xl text-[#80e5ff]">
+              FILE NOT FOUND — NO SAVED JOURNAL ENTRIES IN C:\\JOURNAL.<br/>
+              PRESS [F2] TO SAVE YOUR FIRST ENTRY!
+            </div>
+          `;
+        } else {
+          state.entries.forEach((entry) => {
+            const byteSize = new Blob([entry.content]).size;
+            totalBytes += byteSize;
+            const isCurrent = entry.id === state.currentEntryId;
+            const previewSnippet =
+              entry.content.replace(/\s+/g, ' ').slice(0, 74) +
+              (entry.content.length > 74 ? '...' : '');
+
+            const row = document.createElement('div');
+            row.className = `p-3 border ${
+              isCurrent
+                ? 'border-[#ffff55] bg-black/55'
+                : 'border-[#66d9ff]/60 bg-black/30 hover:bg-black/50'
+            } flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors`;
+
+            row.innerHTML = `
+              <div class="space-y-0.5 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 text-lg">
+                  <span class="text-[#ffff55] font-bold">${entry.filename}</span>
+                  <span class="text-[#66d9ff]">${entry.dateHeader}</span>
+                  <span class="text-sm text-gray-300">(${byteSize} BYTES)</span>
+                  ${isCurrent ? '<span class="bg-[#ffff55] text-black px-1.5 text-sm font-bold">ACTIVE</span>' : ''}
+                </div>
+                <div class="text-base text-white/85 truncate font-mono">${escapeHtml(previewSnippet)}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-action="load" data-id="${entry.id}" class="dos-btn text-base py-0.5 px-3">
+                  LOAD
+                </button>
+                <button type="button" data-action="delete" data-id="${entry.id}" class="dos-btn dos-btn-danger text-base py-0.5 px-2.5">
+                  DEL
+                </button>
+              </div>
+            `;
+            el.archiveListContainer.appendChild(row);
+          });
+        }
+
+        el.archiveSummaryLine.innerHTML = `
+          <span>${state.entries.length} File(s) &nbsp;&nbsp; ${totalBytes.toLocaleString()} bytes</span>
+          <span>640K Conventional Memory Free</span>
+        `;
       }
 
       function escapeHtml(str) {
-        return String(str)
+        return str
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+          .replace(/"/g, '&quot;');
       }
 
       // -------------------------------------------------------------------
-      // 11. EVENT LISTENERS & KEYBOARD SHORTCUTS
+      // 11. EVENT LISTENERS & GLOBAL KEYBOARD SHORTCUTS
       // -------------------------------------------------------------------
       function bindEvents() {
-        // Editor typing & keyclick audio
+        // Editor typing & auto-draft
         el.journalEditor.addEventListener('input', () => {
           setDirty(true);
           updateWordCount();
@@ -1508,8 +1504,6 @@
 
         el.journalEditor.addEventListener('keydown', (e) => {
           if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
-            playKeyClick();
-          } else if (e.key === 'Enter' || e.key === 'Backspace') {
             playKeyClick();
           }
         });
@@ -1520,14 +1514,14 @@
         });
 
         el.resetTodayBtn.addEventListener('click', () => {
-          el.entryDateInput.value = getFormattedTodayHeader();
+          el.entryDateInput.value = formatDoogieDate();
           setDirty(true);
           saveAutoDraft();
-          playDosTone(650, 0.04);
-          showToast('DATE HEADER SET TO TODAY');
+          playDosTone(720, 0.03);
+          showToast('DATE RESET TO TODAY.');
         });
 
-        // Top Cyan Banner click -> Personalize Name
+        // Top Banner Customization
         el.bannerTitleBox.addEventListener('click', openOwnerModal);
         el.bannerTitleBox.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -1536,24 +1530,26 @@
           }
         });
 
-        // Owner Form Submit
         el.ownerForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          const newTitle = el.ownerNameInput.value.trim().toUpperCase();
-          if (!newTitle) return;
-          state.ownerTitle = newTitle;
-          localStorage.setItem(STORAGE_KEYS.OWNER, state.ownerTitle);
+          const val = el.ownerNameInput.value.trim().toUpperCase();
+          if (!val) return;
+          state.ownerTitle = val;
+          persistOwnerTitle();
           applyVisualSettings();
           closeAllModals();
           playSaveBeep();
-          showToast('CONFIG.SYS UPDATED: BANNER SAVED!');
+          showToast('JOURNAL BANNER UPDATED!');
         });
 
         el.resetDefaultOwnerBtn.addEventListener('click', () => {
           el.ownerNameInput.value = DEFAULT_OWNER_TITLE;
+          playDosTone(660, 0.03);
         });
 
-        // Sub-header Toggles (ALL-CAPS vs Mixed Case, CRT Scanlines)
+        // Sub-header Quick Action & Toggles (New Entry, ALL-CAPS vs Mixed Case, CRT Scanlines)
+        el.quickNewEntryBtn.addEventListener('click', () => createNewEntry(false));
+
         el.toggleCaseBtn.addEventListener('click', () => {
           state.allCapsMode = !state.allCapsMode;
           persistSettings();
@@ -1579,32 +1575,30 @@
           applyVisualSettings();
           if (state.sfxEnabled) {
             playSaveBeep();
-            showToast('PC SPEAKER SOUND EFFECTS: ON');
+            showToast('IBM PC SPEAKER SFX: ON');
           } else {
-            showToast('PC SPEAKER SOUND EFFECTS: OFF');
+            showToast('IBM PC SPEAKER SFX: OFF');
           }
         });
         el.btnF6.addEventListener('click', exportAllArchivesAsNotionCsv);
         el.btnEsc.addEventListener('click', openMenuModal);
 
-        // Archive List Delegated Clicks (Open / Delete)
+        // Archive List Delegation (Load / Delete)
         el.archiveListContainer.addEventListener('click', (e) => {
           const btn = e.target.closest('button[data-action]');
           if (!btn) return;
           const action = btn.getAttribute('data-action');
           const id = btn.getAttribute('data-id');
-          if (action === 'load') {
-            loadEntryIntoEditor(id);
-          } else if (action === 'delete') {
-            deleteEntryById(id);
-          }
+          if (action === 'load') loadEntryIntoEditor(id);
+          if (action === 'delete') deleteEntryById(id);
         });
 
+        // Backup & Restore inside Archives Modal
         el.exportNotionCsvBtn.addEventListener('click', exportAllArchivesAsNotionCsv);
         el.exportAllJsonBtn.addEventListener('click', exportAllArchivesAsJson);
         el.importJsonInput.addEventListener('change', handleImportJson);
 
-        // DOS System Menu Actions
+        // System Menu Modal Buttons
         el.menuEditOwnerBtn.addEventListener('click', openOwnerModal);
         el.menuExportTxtBtn.addEventListener('click', () => {
           closeAllModals();
@@ -1623,62 +1617,70 @@
           createNewEntry(false);
         });
 
-        // Close Modal Buttons & Backdrop Clicks
+        // Close Modal Buttons & Backdrop Click
         document.querySelectorAll('.close-modal-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            closeAllModals();
-            el.journalEditor.focus();
-          });
+          btn.addEventListener('click', closeAllModals);
         });
 
         [el.archivesModal, el.ownerModal, el.menuModal].forEach((backdrop) => {
           backdrop.addEventListener('click', (e) => {
-            if (e.target === backdrop) {
-              closeAllModals();
-              el.journalEditor.focus();
-            }
+            if (e.target === backdrop) closeAllModals();
           });
         });
 
-        // Global Hardware Function Key Shortcuts (F1 - F5, Ctrl+S, Escape)
+        // Global Hardware Function Key Shortcuts (F1-F6, Ctrl+S, ESC)
         document.addEventListener('keydown', (e) => {
-          // Ctrl+S / Cmd+S -> Save
+          if (!el.confirmModal.classList.contains('hidden')) return;
+
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
             e.preventDefault();
             saveCurrentEntry();
             return;
           }
 
-          if (e.key === 'F1') {
-            e.preventDefault();
-            closeAllModals();
-            createNewEntry(false);
-          } else if (e.key === 'F2') {
-            e.preventDefault();
-            closeAllModals();
-            saveCurrentEntry();
-          } else if (e.key === 'F3') {
-            e.preventDefault();
-            openArchivesModal();
-          } else if (e.key === 'F4') {
-            e.preventDefault();
-            exportCurrentEntryAsTxt();
-          } else if (e.key === 'F5') {
-            e.preventDefault();
-            el.btnF5.click();
-          } else if (e.key === 'F6') {
-            e.preventDefault();
-            exportAllArchivesAsNotionCsv();
-          } else if (e.key === 'Escape') {
-            // Confirm dialog handles its own Escape
-            if (!el.confirmModal.classList.contains('hidden')) return;
-            e.preventDefault();
-            if (isAnyModalOpen()) {
+          switch (e.key) {
+            case 'F1':
+              e.preventDefault();
               closeAllModals();
-              el.journalEditor.focus();
-            } else {
-              openMenuModal();
-            }
+              createNewEntry(false);
+              break;
+            case 'F2':
+              e.preventDefault();
+              saveCurrentEntry();
+              break;
+            case 'F3':
+              e.preventDefault();
+              if (el.archivesModal.classList.contains('hidden')) {
+                openArchivesModal();
+              } else {
+                closeAllModals();
+              }
+              break;
+            case 'F4':
+              e.preventDefault();
+              exportCurrentEntryAsTxt();
+              break;
+            case 'F5':
+              e.preventDefault();
+              el.btnF5.click();
+              break;
+            case 'F6':
+              e.preventDefault();
+              exportAllArchivesAsNotionCsv();
+              break;
+            case 'Escape':
+              e.preventDefault();
+              const anyModalOpen =
+                !el.archivesModal.classList.contains('hidden') ||
+                !el.ownerModal.classList.contains('hidden') ||
+                !el.menuModal.classList.contains('hidden');
+              if (anyModalOpen) {
+                closeAllModals();
+                el.journalEditor.focus();
+              } else {
+                openMenuModal();
+              }
+              break;
           }
         });
       }
@@ -1686,41 +1688,15 @@
       // -------------------------------------------------------------------
       // 12. INITIALIZE BOOT SEQUENCE
       // -------------------------------------------------------------------
-      function initApp() {
+      function init() {
         loadFromStorage();
         applyVisualSettings();
         updateArchiveBadge();
-
-        // Set today's date header by default on fresh boot
-        el.entryDateInput.value = getFormattedTodayHeader();
-        const nextNum = state.entries.length + 1;
-        state.currentFilename = `ENTRY_${String(nextNum).padStart(2, '0')}.DOC`;
-        el.currentFilenameDisplay.textContent = state.currentFilename;
-
-        // Restore un-saved draft if user accidentally refreshed mid-thought
-        try {
-          const rawDraft = localStorage.getItem(STORAGE_KEYS.DRAFT);
-          if (rawDraft) {
-            const draft = JSON.parse(rawDraft);
-            if (draft && draft.content && draft.content.trim().length > 0) {
-              state.currentEntryId = draft.currentEntryId || null;
-              state.currentFilename = draft.currentFilename || state.currentFilename;
-              el.currentFilenameDisplay.textContent = state.currentFilename;
-              el.entryDateInput.value = draft.dateHeader || getFormattedTodayHeader();
-              el.journalEditor.value = draft.content;
-              setDirty(!state.currentEntryId);
-            }
-          }
-        } catch (err) {
-          // Ignore draft restore error
-        }
-
-        updateWordCount();
+        loadAutoDraftOrFresh();
         bindEvents();
-        el.journalEditor.focus();
       }
 
-      window.addEventListener('DOMContentLoaded', initApp);
+      window.addEventListener('DOMContentLoaded', init);
     })();
   </script>
 </body>

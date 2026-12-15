@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Duck Pond Hunter - Retro Arcade Shooter</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           GLOBAL STYLES & MOBILE-FIRST RETRO ARCADE THEME
+           ========================================================================== */
+        :root {
+            --navy-sky: #172B3A;
+            --sun-core: #F7EC78;
+            --sun-glow: #E5BC24;
+            --reed-light: #5C9B3A;
+            --reed-dark: #3E702B;
+            --cattail: #5E452B;
+            --pond-water: #1D4E68;
+            --pond-deep: #132B3A;
+            --duck-white: #FFFFFF;
+            --duck-bill: #E5D126;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            background-color: #0d1922;
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        }
+
+        /* Main Game Container - Adapts smoothly to portrait & landscape phones */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 1024px;
+            flex: 1 1 auto;
+            min-height: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 0 3px #2a475e;
+            background: var(--navy-sky);
+            cursor: none;
+            touch-action: none;
+        }
+
+        @media (min-width: 768px) and (orientation: landscape) {
+            #game-wrapper {
+                aspect-ratio: 16 / 10;
+                flex: 0 1 auto;
+                max-height: calc(100dvh - 82px);
+            }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* ==========================================================================
+           TOP & BOTTOM ARCADE HUD OVERLAYS
+           ========================================================================== */
+        .hud-top {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+            gap: 8px;
+        }
+
+        .hud-pill {
+            background: rgba(19, 43, 58, 0.9);
+            border: 2px solid #E5BC24;
+            border-radius: 12px;
+            padding: 7px 11px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+            backdrop-filter: blur(4px);
+            max-width: 64%;
+        }
+
+        .arcade-font {
+            font-family: 'Press Start 2P', monospace;
+            letter-spacing: 0.5px;
+        }
+
+        .level-badge {
+            font-size: clamp(9px, 2.3vw, 13px);
+            color: #F7EC78;
+            margin-bottom: 3px;
+            line-height: 1.3;
+        }
+
+        .level-sub {
+            font-size: clamp(11px, 2.6vw, 13px);
+            color: #cbd5e1;
+        }
+
+        .score-box {
+            text-align: right;
+            max-width: 36%;
+        }
+
+        .score-label {
+            font-size: clamp(8px, 2vw, 11px);
+            color: #E5BC24;
+            margin-bottom: 3px;
+        }
+
+        .score-val {
+            font-size: clamp(11px, 3vw, 19px);
+            color: #ffffff;
+        }
+
+        /* Bottom Arcade Dashboard (Shells & Duck Tracker) */
+        .hud-bottom {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+            gap: 8px;
+        }
+
+        .shells-panel {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(13, 25, 34, 0.92);
+            border: 2px solid #5C9B3A;
+            border-radius: 12px;
+            padding: 6px 10px;
+            flex-shrink: 0;
+        }
+
+        .shells-title {
+            font-size: clamp(8px, 2vw, 11px);
+            color: #F7EC78;
+        }
+
+        .shells-icons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .shell-item {
+            width: 12px;
+            height: 22px;
+            border-radius: 4px 4px 2px 2px;
+            background: linear-gradient(to bottom, #ef4444 0%, #ef4444 72%, #eab308 72%, #eab308 100%);
+            border: 1.5px solid #fff;
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+
+        .shell-item.spent {
+            opacity: 0.22;
+            transform: scale(0.85) translateY(3px);
+            filter: grayscale(1);
+        }
+
+        /* Duck Hit Tracker Bar */
+        .tracker-panel {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(13, 25, 34, 0.92);
+            border: 2px solid #E5BC24;
+            border-radius: 12px;
+            padding: 6px 10px;
+            overflow: hidden;
+        }
+
+        .duck-slots {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .duck-slot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .duck-slot.hit {
+            background: #ef4444;
+            border-color: #F7EC78;
+            transform: scale(1.12);
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+        }
+
+        .duck-slot.missed {
+            background: #334155;
+            border-color: #64748b;
+            opacity: 0.6;
+        }
+
+        .duck-slot.active {
+            border-color: #F7EC78;
+            animation: pulseSlot 0.8s infinite alternate;
+        }
+
+        @keyframes pulseSlot {
+            from { transform: scale(1); box-shadow: 0 0 0px #F7EC78; }
+            to { transform: scale(1.15); box-shadow: 0 0 10px #F7EC78; }
+        }
+
+        /* External Controls Bar (Thumb-friendly >= 48px touch targets) */
+        .controls-bar {
+            width: 100%;
+            max-width: 1024px;
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn-arcade {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(9px, 2.3vw, 11px);
+            min-height: 48px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 2px solid #F7EC78;
+            background: linear-gradient(180deg, #2b5876 0%, #172B3A 100%);
+            color: #F7EC78;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #0b161e, 0 6px 15px rgba(0,0,0,0.4);
+            transition: transform 0.1s ease, filter 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .btn-arcade:hover {
+            filter: brightness(1.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-arcade:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0b161e;
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #eab308 0%, #ca8a04 100%);
+            color: #132B3A;
+            border-color: #fef08a;
+            font-size: clamp(12px, 3vw, 14px);
+            min-height: 52px;
+            padding: 14px 26px;
+            width: 100%;
+            max-width: 280px;
+            box-shadow: 0 5px 0 #713f12, 0 10px 25px rgba(234, 179, 8, 0.4);
+        }
+
+        .hint-text {
+            font-size: clamp(11px, 2.5vw, 13px);
+            color: #94a3b8;
+            text-align: center;
+            line-height: 1.25;
+        }
+
+        /* ==========================================================================
+           MODAL / OVERLAY SCREENS (TITLE, LEVEL TRANSITION, VICTORY/GAME OVER)
+           ========================================================================== */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(19, 43, 58, 0.78);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            z-index: 25;
+            cursor: default;
+            overflow-y: auto;
+        }
+
+        .overlay-screen.hidden {
+            display: none;
+        }
+
+        .title-card {
+            background: rgba(23, 43, 58, 0.96);
+            border: 3px solid #E5BC24;
+            border-radius: 20px;
+            padding: clamp(16px, 4vw, 32px);
+            max-width: 540px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+        }
+
+        .game-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(18px, 4.8vw, 32px);
+            line-height: 1.35;
+            color: #F7EC78;
+            text-shadow: 3px 3px 0 #5E452B, 0 0 20px rgba(247, 236, 120, 0.45);
+            margin-bottom: 10px;
+        }
+
+        .game-subtitle {
+            font-size: clamp(13px, 3.2vw, 16px);
+            color: #e2e8f0;
+            margin-bottom: 16px;
+            line-height: 1.45;
+        }
+
+        .rules-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .rule-box {
+            background: rgba(29, 78, 104, 0.55);
+            border: 1.5px solid rgba(229, 188, 36, 0.45);
+            border-radius: 12px;
+            padding: 8px 6px;
+        }
+
+        .rule-box strong {
+            display: block;
+            color: #F7EC78;
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .rule-box span {
+            font-size: 11px;
+            color: #cbd5e1;
+            line-height: 1.3;
+            display: block;
+        }
+
+        /* Floating Banner for Fly Away / Round Alerts */
+        .alert-banner {
+            position: absolute;
+            top: 24%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(23, 43, 58, 0.94);
+            border: 3px solid #F7EC78;
+            color: #F7EC78;
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(13px, 3.5vw, 22px);
+            padding: 12px 20px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            pointer-events: none;
+            z-index: 20;
+            white-space: nowrap;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .alert-banner.fly-away {
+            border-color: #ef4444;
+            color: #fca5a5;
+            background: rgba(69, 10, 10, 0.92);
+        }
+
+        .alert-banner.hidden {
+            opacity: 0;
+            transform: translate(-50%, -65%) scale(0.9);
+        }
+
+        /* Mobile Portrait Compact Adjustments */
+        @media (max-width: 480px) {
+            .hud-bottom {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+            }
+            .shells-panel, .tracker-panel {
+                justify-content: space-between;
+                padding: 5px 10px;
+            }
+            .duck-slot {
+                width: 15px;
+                height: 15px;
+                font-size: 8px;
+            }
+            .rules-grid {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+            .rule-box {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 8px 12px;
+                text-align: left;
+            }
+            .rule-box strong {
+                margin-bottom: 0;
+            }
+        }
+
+        /* Compact Landscape Phone Adjustments */
+        @media (max-height: 450px) and (orientation: landscape) {
+            .hud-top { top: 6px; left: 8px; right: 8px; }
+            .hud-bottom { bottom: 6px; left: 8px; right: 8px; }
+            .hud-pill { padding: 4px 9px; }
+            .title-card { padding: 12px 18px; }
+            .game-subtitle { margin-bottom: 10px; }
+            .rules-grid { margin-bottom: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Interactive Game Viewport -->
+    <div id="game-wrapper">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Top HUD: Level Info & Score -->
+        <div class="hud-top">
+            <div class="hud-pill">
+                <div class="level-badge arcade-font" id="hud-level">LEVEL 1: TWILIGHT MARSH</div>
+                <div class="level-sub" id="hud-target">Target: 6 / 10 Ducks to Advance</div>
+            </div>
+            <div class="hud-pill score-box">
+                <div class="score-label arcade-font">SCORE</div>
+                <div class="score-val arcade-font" id="hud-score">000000</div>
+            </div>
+        </div>
+
+        <!-- Center Event Banner (FLY AWAY / GET READY / LEVEL CLEAR) -->
+        <div id="alert-banner" class="alert-banner hidden">GET READY!</div>
+
+        <!-- Bottom HUD: Shotgun Shells & 10-Duck Round Progress -->
+        <div class="hud-bottom">
+            <div class="shells-panel">
+                <span class="shells-title arcade-font">SHOTS</span>
+                <div class="shells-icons" id="shells-container">
+                    <div class="shell-item"></div>
+                    <div class="shell-item"></div>
+                    <div class="shell-item"></div>
+                </div>
+            </div>
+
+            <div class="tracker-panel">
+                <span class="shells-title arcade-font">HITS</span>
+                <div class="duck-slots" id="duck-slots-container">
+                    <!-- 10 slots generated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Start Screen Overlay -->
+        <div id="start-overlay" class="overlay-screen">
+            <div class="title-card">
+                <h1 class="game-title">DUCK POND<br>HUNTER</h1>
+                <p class="game-subtitle">
+                    Tap or aim across the golden marsh! Your trusty hound barks when ducks flush from the cattails—shoot them before they fly away!
+                </p>
+                <div class="rules-grid">
+                    <div class="rule-box">
+                        <strong>LEVEL 1</strong>
+                        <span>Twilight Marsh • 6 / 10 Ducks</span>
+                    </div>
+                    <div class="rule-box">
+                        <strong>LEVEL 2</strong>
+                        <span>Golden Sunset • 7 / 10 Ducks</span>
+                    </div>
+                    <div class="rule-box">
+                        <strong>LEVEL 3</strong>
+                        <span>Midnight Rush • 8 / 10 Ducks</span>
+                    </div>
+                </div>
+                <button id="btn-start" class="btn-arcade btn-primary">START HUNT</button>
+            </div>
+        </div>
+
+        <!-- Level Transition / Victory / Game Over Overlay -->
+        <div id="end-overlay" class="overlay-screen hidden">
+            <div class="title-card">
+                <h2 class="game-title" id="end-title">LEVEL CLEAR!</h2>
+                <p class="game-subtitle" id="end-message">Your hound is proud! You hit 7 out of 10 ducks.</p>
+                <div class="rule-box" style="margin-bottom: 18px; display:block; text-align:center;">
+                    <strong>CURRENT SCORE</strong>
+                    <span id="end-score" class="arcade-font" style="font-size: 16px; color: #fff; display:block; margin-top:6px;">004500</span>
+                </div>
+                <button id="btn-next" class="btn-arcade btn-primary">NEXT LEVEL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- External Arcade Controls Bar (Outside Canvas) -->
+    <div class="controls-bar">
+        <button id="btn-mute" class="btn-arcade">🔊 SOUND</button>
+        <div class="hint-text">
+            Tap or Click Ducks to Shoot!
+        </div>
+        <button id="btn-restart" class="btn-arcade">↺ RESTART</button>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * DUCK POND HUNTER - NINTENDO DUCK HUNT STYLE SHOOTER (MOBILE & DESKTOP)
+ * Inspired by the flat-vector marsh pond artwork (ducks.webp)
+ * ============================================================================
+ */
+
+// ============================================================================
+// 1. RETRO WEB AUDIO SYNTHESIZER (iOS & Android Mobile Unlocked)
+// ============================================================================
+class RetroAudioEngine {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+                this.ctx = new AudioCtx();
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+    }
+
+    // Punchy arcade shotgun blast (white noise burst + low-end thump)
+    playShotgun() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const duration = 0.28;
+
+        // Filtered noise burst
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1900, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + duration);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.55, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+
+        // Low bass punch
+        const osc = this.ctx.createOscillator();
+        const oscGain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.16);
+        oscGain.gain.setValueAtTime(0.5, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+        osc.connect(oscGain);
+        oscGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+    }
+
+    // Empty chamber click when out of shells
+    playEmptyClick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(780, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.04);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.04);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    }
+
+    // Classic Duck Quack / Hit Squawk sound effect
+    playDuckQuack(isHit = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const count = isHit ? 2 : 1;
+
+        for (let i = 0; i < count; i++) {
+            const t = now + i * 0.14;
+            const osc = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sawtooth';
+            const baseFreq = isHit ? 470 - i * 85 : 315;
+            osc.frequency.setValueAtTime(baseFreq, t);
+            osc.frequency.linearRampToValueAtTime(baseFreq * 1.28, t + 0.04);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.58, t + 0.18);
+
+            // Nasal formant filter for duck vocal timbre
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1050, t);
+            filter.Q.setValueAtTime(4.2, t);
+
+            gain.gain.setValueAtTime(0.01, t);
+            gain.gain.linearRampToValueAtTime(0.42, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.19);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.2);
+        }
+    }
+
+    // Trusty Dog Bark ("WOOF! WOOF!")
+    playDogBark(barks = 2) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < barks; i++) {
+            const t = now + i * 0.21;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(195, t);
+            osc.frequency.linearRampToValueAtTime(340, t + 0.035);
+            osc.frequency.exponentialRampToValueAtTime(115, t + 0.14);
+
+            gain.gain.setValueAtTime(0.01, t);
+            gain.gain.linearRampToValueAtTime(0.38, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.16);
+        }
+    }
+
+    // Water Splash when a shot duck drops into the pond
+    playSplash() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const duration = 0.34;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.32));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.linearRampToValueAtTime(920, now + duration);
+        filter.Q.setValueAtTime(1.8, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+    }
+
+    // Retro 8-bit jingle for Level Clear / Game Over
+    playMelody(type = 'WIN') {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const notes = type === 'WIN'
+            ? [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50]
+            : [392.00, 349.23, 329.63, 261.63];
+        const step = type === 'WIN' ? 0.11 : 0.18;
+        const now = this.ctx.currentTime;
+
+        notes.forEach((freq, idx) => {
+            const t = now + idx * step;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.18, t);
+            gain.gain.exponentialRampToValueAtTime(0.01, t + step * 0.9);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + step);
+        });
+    }
+}
+
+const audio = new RetroAudioEngine();
+
+// ============================================================================
+// 2. 3-LEVEL CONFIGURATION & GAME STATE
+// ============================================================================
+const LEVELS = [
+    {
+        number: 1,
+        name: 'TWILIGHT MARSH',
+        targetHits: 6,
+        totalDucks: 10,
+        ducksPerWave: 1,
+        baseSpeed: 215,
+        zigZagChance: 0.012,
+        escapeTime: 6.2,
+        pointsPerDuck: 500,
+        skyColor: '#172B3A',
+        sunHaloColor: '#E5BC24',
+        sunCoreColor: '#F7EC78'
+    },
+    {
+        number: 2,
+        name: 'GOLDEN SUNSET',
+        targetHits: 7,
+        totalDucks: 10,
+        ducksPerWave: 2,
+        baseSpeed: 285,
+        zigZagChance: 0.024,
+        escapeTime: 5.5,
+        pointsPerDuck: 800,
+        skyColor: '#1E2738',
+        sunHaloColor: '#F59E0B',
+        sunCoreColor: '#FEF08A'
+    },
+    {
+        number: 3,
+        name: 'MIDNIGHT RUSH',
+        targetHits: 8,
+        totalDucks: 10,
+        ducksPerWave: 2,
+        baseSpeed: 365,
+        zigZagChance: 0.038,
+        escapeTime: 4.8,
+        pointsPerDuck: 1200,
+        skyColor: '#0F1C29',
+        sunHaloColor: '#D97706',
+        sunCoreColor: '#FDE047'
+    }
+];
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let width = 1024;
+let height = 640;
+
+const state = {
+    mode: 'TITLE', // 'TITLE', 'DOG_INTRO', 'PLAYING', 'DOG_REACTION', 'LEVEL_SUMMARY'
+    currentLevelIdx: 0,
+    score: 0,
+    shells: 3,
+    waveDuckIndices: [],
+    duckResults: new Array(10).fill(null), // null | 'HIT' | 'MISSED'
+    ducksSpawnedInLevel: 0,
+    ducks: [],
+    feathers: [],
+    splashes: [],
+    tapRings: [],
+    popups: [],
+    reeds: [],
+    cattails: [],
+    crosshair: { x: 512, y: 320, recoil: 0, muzzleFlash: 0 },
+    isTouchDevice: false,
+    hitFreezeTimer: 0,
+    skyFlashAlpha: 0,
+    flyAwayAlert: false,
+    timeElapsed: 0
+};
+
+// Trusty Hunting Hound State
+const dog = {
+    x: 160,
+    y: 0,
+    baseY: 0,
+    state: 'HIDDEN', // 'HIDDEN', 'SNIFF_WALK', 'BARK_ALERT', 'JUMP_INTO_REEDS', 'HOLD_DUCK', 'LAUGH_MISS', 'CELEBRATE'
+    timer: 0,
+    stepPhase: 0,
+    barkBubble: '',
+    barkTimer: 0,
+    ducksCaughtThisWave: 0
+};
+
+// ============================================================================
+// 3. PROCEDURAL ENVIRONMENT GENERATOR (MATCHING REFERENCE ARTWORK)
+// ============================================================================
+function generateMarshScenery() {
+    state.reeds = [];
+    state.cattails = [];
+    const horizonY = height * 0.72;
+
+    // Generate dense green marsh grass blades across the pond bank
+    const bladeCount = Math.floor(width / 8);
+    for (let i = 0; i < bladeCount; i++) {
+        const x = (i / bladeCount) * width + (Math.random() - 0.5) * 14;
+        const h = height * (0.14 + Math.random() * 0.19);
+        const lean = (Math.random() - 0.5) * 42;
+        const isDark = Math.random() > 0.48;
+        state.reeds.push({
+            x,
+            baseY: horizonY + 8,
+            h,
+            lean,
+            width: 5 + Math.random() * 5,
+            color: isDark ? '#3E702B' : '#5C9B3A',
+            swayOffset: Math.random() * Math.PI * 2
+        });
+    }
+
+    // Generate brown cattails interspersed among the reeds
+    const cattailCount = Math.max(9, Math.floor(width / 75));
+    for (let i = 0; i < cattailCount; i++) {
+        const x = (width * 0.05) + (i / (cattailCount - 1)) * (width * 0.9) + (Math.random() - 0.5) * 25;
+        const h = height * (0.20 + Math.random() * 0.13);
+        const lean = (Math.random() - 0.5) * 26;
+        state.cattails.push({
+            x,
+            baseY: horizonY + 8,
+            h,
+            lean,
+            swayOffset: Math.random() * Math.PI * 2
+        });
+    }
+}
+
+function resizeCanvas() {
+    const wrapper = document.getElementById('game-wrapper');
+    const rect = wrapper.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    width = Math.max(300, rect.width);
+    height = Math.max(300, rect.height);
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    dog.baseY = height * 0.71;
+    if (dog.state === 'HIDDEN') dog.y = dog.baseY;
+    generateMarshScenery();
+}
+
+window.addEventListener('resize', resizeCanvas);
+
+// ============================================================================
+// 4. DUCK, FEATHER & PARTICLE ENTITIES
+// ============================================================================
+class Duck {
+    constructor(levelCfg, slotIndex) {
+        this.slotIndex = slotIndex;
+        // Scale duck size smoothly for both portrait phones and wide screens
+        const minDim = Math.min(width, height);
+        this.radius = Math.max(25, Math.min(44, minDim * 0.068));
+        this.x = width * (0.16 + Math.random() * 0.68);
+        this.y = height * 0.73; // Starts hidden behind the marsh reeds
+
+        // Scale speed proportionally to screen width so portrait phones feel balanced
+        const widthFactor = Math.max(0.62, Math.min(1.15, width / 820));
+        const speed = levelCfg.baseSpeed * widthFactor * (0.95 + Math.random() * 0.16);
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        const minVx = 75 * widthFactor;
+        if (Math.abs(this.vx) < minVx) this.vx = (Math.random() < 0.5 ? -1 : 1) * minVx;
+
+        this.speed = speed;
+        this.zigZagChance = levelCfg.zigZagChance;
+        this.escapeTimer = levelCfg.escapeTime;
+        this.points = levelCfg.pointsPerDuck;
+
+        this.state = 'FLYING'; // 'FLYING', 'HIT_FREEZE', 'FALLING', 'FLY_AWAY', 'DONE'
+        this.hitTimer = 0;
+        this.wingPhase = Math.random() * Math.PI * 2;
+        this.spinAngle = 0;
+        this.quackCooldown = 1.2 + Math.random() * 1.8;
+    }
+
+    update(dt) {
+        this.wingPhase += dt * (this.state === 'FLY_AWAY' ? 24 : 15);
+
+        if (this.state === 'FLYING') {
+            this.escapeTimer -= dt;
+            this.quackCooldown -= dt;
+            if (this.quackCooldown <= 0) {
+                audio.playDuckQuack(false);
+                this.quackCooldown = 2.0 + Math.random() * 2.2;
+            }
+
+            // Evasive zig-zag maneuvers
+            if (Math.random() < this.zigZagChance) {
+                const newAngle = -Math.PI / 2 + (Math.random() - 0.5) * 1.8;
+                this.vx = Math.cos(newAngle) * this.speed * (Math.random() < 0.5 ? 1 : -1);
+                this.vy = Math.sin(newAngle) * this.speed;
+                if (Math.abs(this.vy) < this.speed * 0.35) {
+                    this.vy = -this.speed * 0.55;
+                }
+            }
+
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+
+            // Bounce off sky ceiling and left/right borders
+            const topBound = height * 0.12;
+            const bottomBound = height * 0.64;
+            const sideBound = this.radius + 18;
+
+            if (this.x < sideBound) {
+                this.x = sideBound;
+                this.vx = Math.abs(this.vx);
+            } else if (this.x > width - sideBound) {
+                this.x = width - sideBound;
+                this.vx = -Math.abs(this.vx);
+            }
+
+            if (this.y < topBound) {
+                this.y = topBound;
+                this.vy = Math.abs(this.vy);
+            } else if (this.y > bottomBound && this.vy > 0) {
+                this.y = bottomBound;
+                this.vy = -Math.abs(this.vy);
+            }
+
+            // Check if time ran out -> Duck flies away!
+            if (this.escapeTimer <= 0) {
+                this.state = 'FLY_AWAY';
+                this.vy = -this.speed * 1.65;
+                this.vx *= 0.5;
+            }
+        } else if (this.state === 'HIT_FREEZE') {
+            this.hitTimer -= dt;
+            if (this.hitTimer <= 0) {
+                this.state = 'FALLING';
+                this.vy = 110;
+            }
+        } else if (this.state === 'FALLING') {
+            this.vy += 680 * dt; // Gravity drop
+            this.y += this.vy * dt;
+            this.spinAngle += dt * 11;
+
+            // Splash into the pond behind the reeds!
+            if (this.y >= height * 0.74) {
+                this.state = 'DONE';
+                audio.playSplash();
+                spawnSplash(this.x, height * 0.75);
+            }
+        } else if (this.state === 'FLY_AWAY') {
+            this.y += this.vy * dt;
+            this.x += this.vx * dt;
+            if (this.y < -60) {
+                this.state = 'DONE';
+                if (state.duckResults[this.slotIndex] === null) {
+                    state.duckResults[this.slotIndex] = 'MISSED';
+                    updateHUD();
+                }
+            }
+        }
+    }
+}
+
+// Spawn burst of white and pale-yellow feathers flying off the shot duck
+function spawnFeatherBurst(x, y) {
+    const count = 24;
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const speed = 75 + Math.random() * 210;
+        state.feathers.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 40,
+            size: 6 + Math.random() * 8,
+            rotation: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 8,
+            flutterPhase: Math.random() * Math.PI * 2,
+            life: 1.0,
+            decay: 0.38 + Math.random() * 0.25,
+            color: Math.random() > 0.25 ? '#FFFFFF' : '#F7EC78'
+        });
+    }
+}
+
+function spawnSplash(x, y) {
+    state.splashes.push({
+        x,
+        y,
+        timer: 0,
+        maxTimer: 0.55
+    });
+}
+
+function spawnScorePopup(x, y, text) {
+    state.popups.push({
+        x,
+        y,
+        text,
+        timer: 0,
+        maxTimer: 1.0
+    });
+}
+
+// ============================================================================
+// 5. ROUND & LEVEL FLOW MANAGEMENT
+// ============================================================================
+function initDuckTrackerHUD() {
+    const container = document.getElementById('duck-slots-container');
+    container.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'duck-slot';
+        slot.id = `duck-slot-${i}`;
+        slot.textContent = '🦆';
+        container.appendChild(slot);
+    }
+}
+
+function updateHUD() {
+    const lvl = LEVELS[state.currentLevelIdx];
+    document.getElementById('hud-level').textContent = `LEVEL ${lvl.number}: ${lvl.name}`;
+    document.getElementById('hud-target').textContent = `Target: ${lvl.targetHits} / ${lvl.totalDucks} Ducks to Advance`;
+    document.getElementById('hud-score').textContent = String(state.score).padStart(6, '0');
+
+    // Update 3 Shotgun Shells
+    const shellEls = document.querySelectorAll('.shell-item');
+    shellEls.forEach((el, idx) => {
+        if (idx >= state.shells) {
+            el.classList.add('spent');
+        } else {
+            el.classList.remove('spent');
+        }
+    });
+
+    // Update 10 Duck Slots
+    for (let i = 0; i < 10; i++) {
+        const slot = document.getElementById(`duck-slot-${i}`);
+        if (!slot) continue;
+        slot.className = 'duck-slot';
+        if (state.duckResults[i] === 'HIT') {
+            slot.classList.add('hit');
+        } else if (state.duckResults[i] === 'MISSED') {
+            slot.classList.add('missed');
+        } else if (state.waveDuckIndices.includes(i) && state.mode === 'PLAYING') {
+            slot.classList.add('active');
+        }
+    }
+}
+
+function showBanner(text, isFlyAway = false) {
+    const banner = document.getElementById('alert-banner');
+    banner.textContent = text;
+    banner.classList.remove('hidden', 'fly-away');
+    if (isFlyAway) banner.classList.add('fly-away');
+}
+
+function hideBanner() {
+    document.getElementById('alert-banner').classList.add('hidden');
+}
+
+function startLevel(levelIdx) {
+    state.currentLevelIdx = levelIdx;
+    state.duckResults = new Array(10).fill(null);
+    state.ducksSpawnedInLevel = 0;
+    state.waveDuckIndices = [];
+    state.ducks = [];
+    state.feathers = [];
+    state.splashes = [];
+    state.tapRings = [];
+    state.popups = [];
+    state.shells = 3;
+    state.flyAwayAlert = false;
+
+    document.getElementById('start-overlay').classList.add('hidden');
+    document.getElementById('end-overlay').classList.add('hidden');
+    initDuckTrackerHUD();
+    updateHUD();
+
+    // Begin with the Trusty Dog sniffing and barking to signal the hunt!
+    startDogIntro();
+}
+
+function startDogIntro() {
+    state.mode = 'DOG_INTRO';
+    const lvl = LEVELS[state.currentLevelIdx];
+    showBanner(`LEVEL ${lvl.number}: ${lvl.name}`);
+
+    dog.state = 'SNIFF_WALK';
+    dog.x = width * 0.14;
+    dog.y = dog.baseY;
+    dog.timer = 1.35;
+    dog.barkBubble = '';
+}
+
+function spawnNextWave() {
+    const lvl = LEVELS[state.currentLevelIdx];
+    if (state.ducksSpawnedInLevel >= lvl.totalDucks) {
+        evaluateLevelEnd();
+        return;
+    }
+
+    state.mode = 'PLAYING';
+    state.shells = 3;
+    state.flyAwayAlert = false;
+    state.ducks = [];
+    state.waveDuckIndices = [];
+    hideBanner();
+
+    const count = Math.min(lvl.ducksPerWave, lvl.totalDucks - state.ducksSpawnedInLevel);
+    for (let i = 0; i < count; i++) {
+        const slotIndex = state.ducksSpawnedInLevel++;
+        state.waveDuckIndices.push(slotIndex);
+        state.ducks.push(new Duck(lvl, slotIndex));
+    }
+
+    audio.playDuckQuack(false);
+    updateHUD();
+}
+
+function triggerDogWaveReaction(caughtCount) {
+    state.mode = 'DOG_REACTION';
+    hideBanner();
+    dog.x = width * 0.5;
+    dog.y = dog.baseY + 45;
+    dog.timer = 1.45;
+    dog.ducksCaughtThisWave = caughtCount;
+
+    if (caughtCount > 0) {
+        dog.state = 'HOLD_DUCK';
+        dog.barkBubble = caughtCount > 1 ? 'DOUBLE! WOOF!' : 'GOOD SHOT! WOOF!';
+        audio.playDogBark(caughtCount);
+    } else {
+        dog.state = 'LAUGH_MISS';
+        dog.barkBubble = 'GRRR... MISSED!';
+    }
+}
+
+function evaluateLevelEnd() {
+    const lvl = LEVELS[state.currentLevelIdx];
+    const hits = state.duckResults.filter(r => r === 'HIT').length;
+    const passed = hits >= lvl.targetHits;
+
+    state.mode = 'LEVEL_SUMMARY';
+    hideBanner();
+
+    if (passed) {
+        // Trusty hound celebrates and congratulates the player!
+        dog.state = 'CELEBRATE';
+        dog.x = width * 0.5;
+        dog.y = dog.baseY;
+        dog.barkBubble = 'WOOF! YOU WON!';
+        audio.playDogBark(3);
+        audio.playMelody('WIN');
+
+        const isFinalLevel = state.currentLevelIdx >= LEVELS.length - 1;
+        document.getElementById('end-title').textContent = isFinalLevel ? 'CHAMPION HUNTER!' : `LEVEL ${lvl.number} CLEAR!`;
+        document.getElementById('end-message').textContent = isFinalLevel
+            ? `Your hound leaps with joy! You conquered all 3 levels and bagged ${hits}/10 ducks in the final round!`
+            : `Your hound barks in celebration! You shot ${hits} out of 10 ducks (Target: ${lvl.targetHits}).`;
+        document.getElementById('end-score').textContent = String(state.score).padStart(6, '0');
+
+        const nextBtn = document.getElementById('btn-next');
+        nextBtn.textContent = isFinalLevel ? 'PLAY AGAIN' : `START LEVEL ${lvl.number + 1}`;
+        nextBtn.onclick = () => {
+            audio.init();
+            if (isFinalLevel) {
+                state.score = 0;
+                startLevel(0);
+            } else {
+                startLevel(state.currentLevelIdx + 1);
+            }
+        };
+    } else {
+        // Failed target quota
+        dog.state = 'LAUGH_MISS';
+        dog.x = width * 0.5;
+        dog.y = dog.baseY;
+        dog.barkBubble = 'TRY AGAIN!';
+        audio.playMelody('LOSE');
+
+        document.getElementById('end-title').textContent = 'GAME OVER';
+        document.getElementById('end-message').textContent = `You hit ${hits} of 10 ducks, but needed ${lvl.targetHits} to pass ${lvl.name}.`;
+        document.getElementById('end-score').textContent = String(state.score).padStart(6, '0');
+
+        const nextBtn = document.getElementById('btn-next');
+        nextBtn.textContent = 'RETRY HUNT';
+        nextBtn.onclick = () => {
+            audio.init();
+            state.score = 0;
+            startLevel(0);
+        };
+    }
+
+    document.getElementById('end-overlay').classList.remove('hidden');
+}
+
+// ============================================================================
+// 6. ARTWORK-INSPIRED VECTOR RENDERING ENGINE
+// ============================================================================
+function drawBackgroundScene(ctx) {
+    const lvl = LEVELS[state.currentLevelIdx];
+    const horizonY = height * 0.72;
+
+    // 1. Deep Navy Night Sky
+    ctx.fillStyle = lvl.skyColor;
+    ctx.fillRect(0, 0, width, horizonY);
+
+    // 2. Scalloped Golden Halo Cloud & Sun Core (Exact aesthetic from ducker artwork)
+    const sunX = width * 0.53;
+    const sunY = height * 0.37;
+    const sunRadius = Math.min(width, height) * 0.145;
+
+    // Outer scalloped warm amber glow
+    ctx.fillStyle = lvl.sunHaloColor;
+    ctx.beginPath();
+    const lobes = 14;
+    const outerBase = sunRadius * 2.15;
+    for (let i = 0; i <= 120; i++) {
+        const theta = (i / 120) * Math.PI * 2;
+        const wave = Math.sin(theta * lobes + state.timeElapsed * 0.5) * (sunRadius * 0.14)
+                   + Math.cos(theta * 5) * (sunRadius * 0.12);
+        const r = outerBase + wave;
+        const px = sunX + Math.cos(theta) * r * 1.15;
+        const py = sunY + Math.sin(theta) * r * 0.92;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // Inner bright yellow sun circle
+    ctx.fillStyle = lvl.sunCoreColor;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sky muzzle flash feedback when firing shotgun
+    if (state.skyFlashAlpha > 0) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${state.skyFlashAlpha})`;
+        ctx.fillRect(0, 0, width, horizonY);
+    }
+}
+
+function drawDuckSprite(ctx, duck) {
+    ctx.save();
+    ctx.translate(duck.x, duck.y);
+
+    if (duck.state === 'FALLING') {
+        ctx.rotate(duck.spinAngle);
+    } else if (duck.vx < 0) {
+        ctx.scale(-1, 1);
+    }
+
+    const r = duck.radius;
+    const wingFlap = Math.sin(duck.wingPhase) * (r * 0.45);
+
+    // Back Wing
+    ctx.fillStyle = '#E2E8F0';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.1, -r * 0.15 - wingFlap * 0.5, r * 0.45, r * 0.22, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sleek White Duck Body (Matching the white ducks in the artwork)
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.1, r * 0.72, r * 0.42, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tail feathers
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.62, r * 0.05);
+    ctx.lineTo(-r * 0.95, -r * 0.18);
+    ctx.lineTo(-r * 0.75, r * 0.22);
+    ctx.closePath();
+    ctx.fill();
+
+    // Curved Neck & Round Head
+    ctx.beginPath();
+    ctx.arc(r * 0.52, -r * 0.36, r * 0.31, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = r * 0.28;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.35, 0);
+    ctx.quadraticCurveTo(r * 0.45, -r * 0.22, r * 0.52, -r * 0.34);
+    ctx.stroke();
+
+    // Bright Yellow Bill
+    ctx.fillStyle = '#E5D126';
+    ctx.beginPath();
+    ctx.moveTo(r * 0.76, -r * 0.42);
+    ctx.quadraticCurveTo(r * 1.25, -r * 0.38, r * 1.18, -r * 0.26);
+    ctx.quadraticCurveTo(r * 0.95, -r * 0.22, r * 0.75, -r * 0.28);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eye (Shocked X/Wide eye if hit!)
+    ctx.fillStyle = '#132B3A';
+    if (duck.state === 'HIT_FREEZE' || duck.state === 'FALLING') {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#132B3A';
+        ctx.beginPath();
+        ctx.moveTo(r * 0.52, -r * 0.44);
+        ctx.lineTo(r * 0.64, -r * 0.32);
+        ctx.moveTo(r * 0.64, -r * 0.44);
+        ctx.lineTo(r * 0.52, -r * 0.32);
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        ctx.arc(r * 0.58, -r * 0.39, r * 0.075, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Foreground Flapping Wing
+    ctx.fillStyle = '#F8FAFC';
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.05, r * 0.02 + wingFlap * 0.65, r * 0.48, r * 0.22, 0.25 + Math.sin(duck.wingPhase) * 0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawMarshAndPond(ctx) {
+    const horizonY = height * 0.72;
+
+    // 1. Green Marsh Reeds & Brown Cattails (Foreground barrier)
+    state.reeds.forEach(reed => {
+        const sway = Math.sin(state.timeElapsed * 2.1 + reed.swayOffset) * 5;
+        ctx.fillStyle = reed.color;
+        ctx.beginPath();
+        ctx.moveTo(reed.x - reed.width / 2, reed.baseY);
+        ctx.quadraticCurveTo(
+            reed.x + reed.lean * 0.4,
+            reed.baseY - reed.h * 0.5,
+            reed.x + reed.lean + sway,
+            reed.baseY - reed.h
+        );
+        ctx.lineTo(reed.x + reed.width / 2, reed.baseY);
+        ctx.closePath();
+        ctx.fill();
+    });
+
+    state.cattails.forEach(cat => {
+        const sway = Math.sin(state.timeElapsed * 1.9 + cat.swayOffset) * 4;
+        const tipX = cat.x + cat.lean + sway;
+        const tipY = cat.baseY - cat.h;
+
+        // Stalk
+        ctx.strokeStyle = '#3E702B';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(cat.x, cat.baseY);
+        ctx.quadraticCurveTo(cat.x + cat.lean * 0.4, cat.baseY - cat.h * 0.5, tipX, tipY - 12);
+        ctx.stroke();
+
+        // Brown Cattail Fuzzy Head
+        ctx.fillStyle = '#5E452B';
+        ctx.beginPath();
+        ctx.roundRect(tipX - 6, tipY, 12, 34, 6);
+        ctx.fill();
+    });
+
+    // 2. Dark Teal Pond Water Base
+    ctx.fillStyle = '#1D4E68';
+    ctx.fillRect(0, horizonY, width, height - horizonY);
+
+    // Deep Navy Pond Ripples on the left & right edges (from artwork)
+    ctx.fillStyle = '#132B3A';
+    ctx.beginPath();
+    ctx.ellipse(width * 0.08, horizonY + (height - horizonY) * 0.45, width * 0.14, 24, 0, 0, Math.PI * 2);
+    ctx.ellipse(width * 0.92, horizonY + (height - horizonY) * 0.48, width * 0.14, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Shimmering Golden Sun Reflection Zig-Zag on Pond Water
+    const reflCenterX = width * 0.53;
+    const waterHeight = height - horizonY;
+    const bands = 9;
+    ctx.fillStyle = '#F7EC78';
+
+    for (let i = 0; i < bands; i++) {
+        const progress = i / bands;
+        const bandY = horizonY + 14 + progress * (waterHeight * 0.78);
+        const bandW = (34 + Math.sin(progress * Math.PI) * 95) + Math.sin(state.timeElapsed * 4 + i) * 12;
+        const shiftX = Math.sin(state.timeElapsed * 3.2 + i * 1.4) * 16;
+
+        ctx.beginPath();
+        ctx.roundRect(reflCenterX - bandW / 2 + shiftX, bandY, bandW, 9, 5);
+        ctx.fill();
+    }
+
+    // 4. Water Splashes when shot ducks land in the pond
+    state.splashes.forEach(s => {
+        const p = s.timer / s.maxTimer;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${1 - p})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, 18 + p * 55, 6 + p * 14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Droplets
+        ctx.fillStyle = `rgba(247, 236, 120, ${1 - p})`;
+        for (let d = -2; d <= 2; d++) {
+            const dropX = s.x + d * (12 + p * 26);
+            const dropY = s.y - Math.sin(p * Math.PI) * (35 - Math.abs(d) * 5);
+            ctx.beginPath();
+            ctx.arc(dropX, dropY, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    });
+}
+
+function drawTrustyDog(ctx) {
+    if (dog.state === 'HIDDEN') return;
+
+    ctx.save();
+    const bob = (dog.state === 'SNIFF_WALK')
+        ? Math.abs(Math.sin(dog.stepPhase * 10)) * 6
+        : (dog.state === 'CELEBRATE' ? Math.abs(Math.sin(state.timeElapsed * 12)) * 26 : 0);
+
+    ctx.translate(dog.x, dog.y - bob);
+
+    // Hound Body & Head (Classic golden-brown hunting pointer dog)
+    // Torso
+    ctx.fillStyle = '#C87D32';
+    ctx.beginPath();
+    ctx.roundRect(-34, -14, 68, 42, 16);
+    ctx.fill();
+
+    // Lighter Chest Patch
+    ctx.fillStyle = '#F3D299';
+    ctx.beginPath();
+    ctx.arc(14, 4, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = '#C87D32';
+    ctx.beginPath();
+    ctx.arc(16, -24, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Snout
+    ctx.fillStyle = '#F3D299';
+    ctx.beginPath();
+    ctx.ellipse(34, -20, 14, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Black Nose
+    ctx.fillStyle = '#132B3A';
+    ctx.beginPath();
+    ctx.arc(45, -23, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Floppy Dark Brown Ear
+    ctx.fillStyle = '#5E452B';
+    ctx.beginPath();
+    ctx.ellipse(4, -20, 9, 18, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Expressive Eyes
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(24, -29, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#132B3A';
+    ctx.beginPath();
+    ctx.arc(25, -29, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Red Collar
+    ctx.fillStyle = '#EF4444';
+    ctx.fillRect(-2, -6, 32, 6);
+
+    // If holding caught duck(s) in triumph!
+    if (dog.state === 'HOLD_DUCK') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.ellipse(-28, -22, 15, 10, -0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#E5D126';
+        ctx.beginPath();
+        ctx.ellipse(-41, -18, 7, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Speech / Bark Bubble
+    if (dog.barkBubble) {
+        ctx.font = 'bold 13px "Press Start 2P", monospace';
+        const textWidth = ctx.measureText(dog.barkBubble).width;
+        const padX = 14;
+        const boxW = textWidth + padX * 2;
+        const boxH = 32;
+        const boxX = -boxW / 2 + 12;
+        const boxY = -86;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#132B3A';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Bubble pointer
+        ctx.beginPath();
+        ctx.moveTo(12, boxY + boxH);
+        ctx.lineTo(18, boxY + boxH + 9);
+        ctx.lineTo(24, boxY + boxH);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#132B3A';
+        ctx.textAlign = 'center';
+        ctx.fillText(dog.barkBubble, boxX + boxW / 2, boxY + 21);
+    }
+
+    ctx.restore();
+}
+
+function drawFeathersAndPopups(ctx) {
+    // Fluttering Feathers falling from shot ducks
+    state.feathers.forEach(f => {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.rotation);
+        ctx.globalAlpha = Math.max(0, f.life);
+        ctx.fillStyle = f.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, f.size, f.size * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // Floating Score Popups ("QUACK! +500")
+    state.popups.forEach(p => {
+        const progress = p.timer / p.maxTimer;
+        ctx.save();
+        ctx.globalAlpha = 1 - progress;
+        ctx.font = 'bold 15px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#132B3A';
+        ctx.fillText(p.text, p.x + 2, p.y - progress * 38 + 2);
+        ctx.fillStyle = '#F7EC78';
+        ctx.fillText(p.text, p.x, p.y - progress * 38);
+        ctx.restore();
+    });
+}
+
+function drawCrosshair(ctx) {
+    // Draw touch tap feedback ripples
+    state.tapRings.forEach(r => {
+        const p = r.timer / r.maxTimer;
+        ctx.save();
+        ctx.strokeStyle = r.isHit ? `rgba(247, 236, 120, ${1 - p})` : `rgba(255, 255, 255, ${(1 - p) * 0.75})`;
+        ctx.lineWidth = r.isHit ? 4 : 2.5;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 12 + p * 34, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    });
+
+    if (state.mode === 'TITLE' || state.mode === 'LEVEL_SUMMARY') return;
+
+    const { x, y, recoil, muzzleFlash } = state.crosshair;
+    const radius = (state.isTouchDevice ? 26 : 22) + recoil;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Muzzle flash burst
+    if (muzzleFlash > 0) {
+        ctx.fillStyle = `rgba(247, 236, 120, ${muzzleFlash * 0.65})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 1.4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Outer target ring
+    ctx.strokeStyle = '#EF4444';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner bright yellow reticle ring
+    ctx.strokeStyle = '#F7EC78';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.45, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Crosshair ticks
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.5;
+    const tickInner = radius * 0.45;
+    const tickOuter = radius * 1.28;
+    ctx.beginPath();
+    ctx.moveTo(-tickOuter, 0); ctx.lineTo(-tickInner, 0);
+    ctx.moveTo(tickInner, 0); ctx.lineTo(tickOuter, 0);
+    ctx.moveTo(0, -tickOuter); ctx.lineTo(0, -tickInner);
+    ctx.moveTo(0, tickInner); ctx.lineTo(0, tickOuter);
+    ctx.stroke();
+
+    // Center dot
+    ctx.fillStyle = '#EF4444';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+// ============================================================================
+// 7. MAIN SIMULATION & ANIMATION LOOP
+// ============================================================================
+function updateSimulation(dt) {
+    state.timeElapsed += dt;
+
+    if (state.skyFlashAlpha > 0) {
+        state.skyFlashAlpha = Math.max(0, state.skyFlashAlpha - dt * 3.5);
+    }
+
+    if (state.crosshair.recoil > 0) {
+        state.crosshair.recoil = Math.max(0, state.crosshair.recoil - dt * 65);
+    }
+
+    if (state.crosshair.muzzleFlash > 0) {
+        state.crosshair.muzzleFlash = Math.max(0, state.crosshair.muzzleFlash - dt * 8);
+    }
+
+    // Brief dramatic hit-stop freeze when shooting a duck
+    if (state.hitFreezeTimer > 0) {
+        state.hitFreezeTimer -= dt;
+        return;
+    }
+
+    // Update Dog Companion State Machine
+    if (state.mode === 'DOG_INTRO') {
+        dog.timer -= dt;
+        if (dog.state === 'SNIFF_WALK') {
+            dog.x += width * 0.24 * dt;
+            dog.stepPhase += dt;
+            if (dog.timer <= 0) {
+                dog.state = 'BARK_ALERT';
+                dog.barkBubble = 'WOOF! WOOF! SHOOT!';
+                dog.timer = 1.05;
+                audio.playDogBark(2);
+            }
+        } else if (dog.state === 'BARK_ALERT') {
+            if (dog.timer <= 0) {
+                dog.state = 'HIDDEN';
+                dog.barkBubble = '';
+                spawnNextWave();
+            }
+        }
+    } else if (state.mode === 'DOG_REACTION') {
+        dog.timer -= dt;
+        // Pop up above reeds, then duck back down
+        if (dog.timer > 0.35) {
+            dog.y += (dog.baseY - 12 - dog.y) * Math.min(1, dt * 10);
+        } else {
+            dog.y += (dog.baseY + 55 - dog.y) * Math.min(1, dt * 10);
+        }
+        if (dog.timer <= 0) {
+            dog.state = 'HIDDEN';
+            dog.barkBubble = '';
+            spawnNextWave();
+        }
+    }
+
+    // Update Active Ducks
+    if (state.mode === 'PLAYING') {
+        let anyFlyingAway = false;
+        state.ducks.forEach(duck => {
+            duck.update(dt);
+            if (duck.state === 'FLY_AWAY') anyFlyingAway = true;
+        });
+
+        if (anyFlyingAway && !state.flyAwayAlert) {
+            state.flyAwayAlert = true;
+            showBanner('FLY AWAY!', true);
+        }
+
+        // Check if all ducks in current wave have resolved (either fallen into pond or flown away)
+        const allDone = state.ducks.length > 0 && state.ducks.every(d => d.state === 'DONE');
+        if (allDone) {
+            const caughtInWave = state.waveDuckIndices.filter(idx => state.duckResults[idx] === 'HIT').length;
+            triggerDogWaveReaction(caughtInWave);
+        }
+    }
+
+    // Update Fluttering Feathers
+    for (let i = state.feathers.length - 1; i >= 0; i--) {
+        const f = state.feathers[i];
+        f.flutterPhase += dt * 7;
+        f.vx *= 0.94; // Air drag
+        f.vy += 85 * dt; // Gentle downward drift
+        f.x += (f.vx + Math.sin(f.flutterPhase) * 38) * dt;
+        f.y += f.vy * dt;
+        f.rotation += f.rotSpeed * dt;
+        f.life -= f.decay * dt;
+        if (f.life <= 0) state.feathers.splice(i, 1);
+    }
+
+    // Update Water Splashes
+    for (let i = state.splashes.length - 1; i >= 0; i--) {
+        const s = state.splashes[i];
+        s.timer += dt;
+        if (s.timer >= s.maxTimer) state.splashes.splice(i, 1);
+    }
+
+    // Update Touch Tap Feedback Rings
+    for (let i = state.tapRings.length - 1; i >= 0; i--) {
+        const r = state.tapRings[i];
+        r.timer += dt;
+        if (r.timer >= r.maxTimer) state.tapRings.splice(i, 1);
+    }
+
+    // Update Score Popups
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+        const p = state.popups[i];
+        p.timer += dt;
+        if (p.timer >= p.maxTimer) state.popups.splice(i, 1);
+    }
+}
+
+function renderScene() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Layer 1: Twilight Sky & Scalloped Sun
+    drawBackgroundScene(ctx);
+
+    // Layer 2: Flying / Falling Ducks (behind marsh reeds so they emerge & splash behind grass!)
+    state.ducks.forEach(duck => {
+        if (duck.state !== 'DONE') {
+            drawDuckSprite(ctx, duck);
+        }
+    });
+
+    // Layer 3: Trusty Dog Companion (peeking from reeds)
+    drawTrustyDog(ctx);
+
+    // Layer 4: Foreground Marsh Reeds, Cattails & Pond Water Reflection
+    drawMarshAndPond(ctx);
+
+    // Layer 5: Flying Feathers & Floating Score Popups
+    drawFeathersAndPopups(ctx);
+
+    // Layer 6: Arcade Crosshair
+    drawCrosshair(ctx);
+}
+
+let lastTimestamp = 0;
+function gameLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+    lastTimestamp = timestamp;
+
+    updateSimulation(dt);
+    renderScene();
+    requestAnimationFrame(gameLoop);
+}
+
+// ============================================================================
+// 8. MOBILE TOUCH & MOUSE SHOOTING MECHANICS (WITH HAPTICS & TAP FEEDBACK)
+// ============================================================================
+function triggerHaptic(pattern) {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+            navigator.vibrate(pattern);
+        } catch (e) {}
+    }
+}
+
+function spawnTapRing(x, y, isHit = false) {
+    state.tapRings.push({
+        x,
+        y,
+        isHit,
+        timer: 0,
+        maxTimer: 0.35
+    });
+}
+
+function getCanvasCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+    };
+}
+
+function handleFire(x, y) {
+    audio.init();
+    state.crosshair.x = x;
+    state.crosshair.y = y;
+
+    if (state.mode !== 'PLAYING') return;
+
+    if (state.shells <= 0) {
+        audio.playEmptyClick();
+        return;
+    }
+
+    // Fire Shotgun!
+    state.shells--;
+    state.crosshair.recoil = 14;
+    state.crosshair.muzzleFlash = 1.0;
+    state.skyFlashAlpha = 0.42;
+    audio.playShotgun();
+    triggerHaptic(22);
+    updateHUD();
+
+    // Generous hitbox for mobile thumb taps (1.78x on touch vs 1.45x on mouse)
+    const hitMultiplier = state.isTouchDevice ? 1.78 : 1.45;
+
+    // Check hit detection against active flying ducks
+    let hitAny = false;
+    for (let i = state.ducks.length - 1; i >= 0; i--) {
+        const duck = state.ducks[i];
+        if (duck.state !== 'FLYING') continue;
+
+        const dx = x - duck.x;
+        const dy = y - duck.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist <= duck.radius * hitMultiplier) {
+            hitAny = true;
+            duck.state = 'HIT_FREEZE';
+            duck.hitTimer = 0.24;
+            state.hitFreezeTimer = 0.06;
+
+            state.duckResults[duck.slotIndex] = 'HIT';
+            state.score += duck.points;
+
+            triggerHaptic([30, 30, 55]);
+            audio.playDuckQuack(true); // Distressed duck quack noise!
+            spawnFeatherBurst(duck.x, duck.y); // Burst of feathers flying off body!
+            spawnScorePopup(duck.x, duck.y - 25, `QUACK! +${duck.points}`);
+            updateHUD();
+            break; // One shell hits one duck
+        }
+    }
+
+    spawnTapRing(x, y, hitAny);
+
+    // If out of shells and ducks are still flying, trigger immediate FLY AWAY
+    if (!hitAny && state.shells === 0) {
+        state.ducks.forEach(d => {
+            if (d.state === 'FLYING') {
+                d.state = 'FLY_AWAY';
+                d.vy = -d.speed * 1.75;
+            }
+        });
+    }
+}
+
+// Unified Pointer Events for crisp Mobile Touch + Desktop Mouse support
+canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') state.isTouchDevice = true;
+    const pos = getCanvasCoords(e.clientX, e.clientY);
+    state.crosshair.x = pos.x;
+    state.crosshair.y = pos.y;
+});
+
+canvas.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType === 'touch') state.isTouchDevice = true;
+    const pos = getCanvasCoords(e.clientX, e.clientY);
+    handleFire(pos.x, pos.y);
+});
+
+// Unlock Web Audio on the very first touch anywhere on the page (iOS Safari requirement)
+document.addEventListener('touchstart', () => {
+    state.isTouchDevice = true;
+    audio.init();
+}, { once: true, passive: true });
+
+// UI Buttons
+document.getElementById('btn-start').addEventListener('click', () => {
+    audio.init();
+    state.score = 0;
+    startLevel(0);
+});
+
+document.getElementById('btn-restart').addEventListener('click', () => {
+    audio.init();
+    state.score = 0;
+    startLevel(0);
+});
+
+document.getElementById('btn-mute').addEventListener('click', (e) => {
+    const isMuted = audio.toggleMute();
+    e.target.textContent = isMuted ? '🔇 MUTED' : '🔊 SOUND';
+});
+
+// Start rendering immediately upon window load
+window.onload = function () {
+    resizeCanvas();
+    initDuckTrackerHUD();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
